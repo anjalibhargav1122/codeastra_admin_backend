@@ -1,5 +1,6 @@
 const { StatusCodes } = require("http-status-codes");
-const AppError = require("../utils/errors/app.error");
+const AppError = require("../utils/errors/app-error");
+
 
 class CrudRepository {
   constructor(model) {
@@ -23,8 +24,8 @@ class CrudRepository {
     });
     if (!response) {
       throw new AppError(
-        "Not resource found with the corresponding details",
-        StatusCodes.NOT_FOUND,
+        ["Not resource found with the corresponding details"],
+        StatusCodes.NOT_FOUND
       );
     }
     return response;
@@ -34,12 +35,15 @@ class CrudRepository {
     const response = await this.model.findByPk(data);
     if (!response || response == null) {
       throw new AppError(
-        `No ${message ? message : "resource"} found related to the corresponding details`,
-        StatusCodes.NOT_FOUND,
+        `No ${message ? message : "resource"
+        } found related to the corresponding details`,
+        StatusCodes.NOT_FOUND
       );
     }
     return response;
   }
+
+
 
   async getAll() {
     const response = await this.model.findAll();
@@ -57,7 +61,7 @@ class CrudRepository {
     if (!response) {
       throw new AppError(
         "No resource found related to the corresponding details",
-        StatusCodes.NOT_FOUND,
+        StatusCodes.NOT_FOUND
       );
     }
     return response;

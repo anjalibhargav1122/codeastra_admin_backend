@@ -1,1 +1,5 @@
-module.exports = { ServerConfig: require("./server-config") };
+module.exports = {
+    ServerConfig: require("./server-config"),
+    RedisConfig: require('./redis'),
+    EmailConfig: require('./email')
+};

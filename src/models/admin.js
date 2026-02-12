@@ -39,13 +39,17 @@ module.exports = (sequelize, DataTypes) => {
         },
       },
 
-      password: {
+        password: {
         type: DataTypes.STRING(255),
         allowNull: false,
         validate: {
           is: {
-            args: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,50}$/,
-            msg: "Password must be 8-50 characters long and include uppercase, lowercase, number and special character.",
+            args: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,200}$/,
+            msg: "Password must be 8-50 characters long and include at least one uppercase letter, one lowercase letter, one number, and one special character.",
+          },
+          len: {
+            args: [8, 200],
+            msg: "Password must be between 8 and 200 characters long",
           },
         },
       },

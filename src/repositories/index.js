@@ -1,4 +1,4 @@
 module.exports = {
-  CrudRepository: require("./crud-repository"),
-  AdminRepository: require("./admin-repository"),
-};
+    CrudRepository: require("./crud.repository"),
+    AdminRepository: require("./admin.repository"),
+}

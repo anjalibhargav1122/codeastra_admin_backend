@@ -1,16 +1,16 @@
-require("./config/db");
 const express = require("express");
-const { ServerConfig } = require("./config");
-const apiRoutes = require("./routes");
+const router = require("./routes");
+const serverConfig = require("./config/server-config");
 
 const app = express();
-
-app.use("/api", apiRoutes);
 
 // Middlewares
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.listen(ServerConfig.PORT, () =>
-  console.log(`Server is running at port :  ${ServerConfig.PORT}`),
+
+app.use("/api", router)
+
+app.listen(serverConfig.Base.PORT, () =>
+  console.log(`Server is running at port :  ${serverConfig.Base.PORT}`),
 );

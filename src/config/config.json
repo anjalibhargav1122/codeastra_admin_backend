@@ -1,9 +1,9 @@
 {
   "development": {
-    "username": "nitin",
-    "password": "admin",
+    "username": "postgres",
+    "password": "codeastra",
     "database": "codeastra_admin",
-    "host": "127.0.0.1",
+    "host": "localhost",
     "dialect": "postgres"
   },
   "test": {

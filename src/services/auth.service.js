@@ -1,9 +1,10 @@
 const { StatusCodes } = require("http-status-codes");
-const {  AdminRepository } = require("../repositories");
+const { AdminRepository } = require("../repositories");
 const AppError = require("../utils/errors/app-error");
 const { Utility, Auth } = require("../utils/common");
 const bcrypt = require("bcrypt");
-const { RedisConfig, EmailConfig, ServerConfig } = require("../config/server-config");
+const { EmailConfig, RedisConfig } = require("../config");
+const serverConfig = require("../config/server-config");
 
 const AdminRepositories = new AdminRepository();
 
@@ -165,7 +166,7 @@ async function resetPassword(data) {
 
 
     const Admin = await AdminRepositories.getAdminByEmail(data.email);
-    const hashPassword = await bcrypt.hash(data.password, +ServerConfig.Bcrypt.SALT_ROUNDS);
+    const hashPassword = await bcrypt.hash(data.password, +serverConfig.Bcrypt.SALT_ROUNDS);
 
     data.password = hashPassword;
     return await AdminRepositories.update(Admin.id, { password: data.password });
@@ -199,5 +200,5 @@ module.exports = {
   SignInRequest,
   SignInVerify,
   resetPassword,
- 
+
 };

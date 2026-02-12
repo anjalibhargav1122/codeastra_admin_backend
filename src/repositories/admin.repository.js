@@ -1,7 +1,7 @@
 const { StatusCodes } = require("http-status-codes");
-const { Admin } = require("../models");
 const AppError = require("../utils/errors/app-error");
 const CrudRepository = require("./crud.repository");
+const { Admin } = require("../models");
 
 class AdminRepository extends CrudRepository {
   constructor() {
@@ -36,14 +36,14 @@ class AdminRepository extends CrudRepository {
 
 
   async updateAdminToken(email, token) {
-    const Admin = await Admin.update({ jwt_token: token }, { where: { email } });
-    if (!Admin) {
+    const updatedAdmin = await Admin.update({ jwt_token: token }, { where: { email } });
+    if (!updatedAdmin) {
       throw new AppError(
         ["No Admin found related to the corresponding details"],
         StatusCodes.NOT_FOUND
       );
     }
-    return Admin;
+    return updatedAdmin;
   }
 }
 

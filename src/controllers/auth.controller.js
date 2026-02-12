@@ -1,0 +1,68 @@
+const { StatusCodes } = require("http-status-codes");
+const { AuthService } = require("../services");
+const { SuccessResponse, ErrorResponse } = require("../utils/common");
+
+
+
+
+async function SignInRequest(req, res) {
+    try {
+        const response = await AuthService.SignInRequest({
+            email: req.body.email,
+            password: req.body.password,
+        });
+        SuccessResponse.message = "Successfully completed the request";
+        SuccessResponse.data = response;
+        return res.status(StatusCodes.OK).json(SuccessResponse);
+    } catch (error) {
+        ErrorResponse.message = "Something went wrong while signing in";
+        ErrorResponse.error = error;
+        return res.status(error.statusCode).json(ErrorResponse);
+    }
+}
+
+async function SignInVerify(req, res) {
+    try {
+        const response = await AuthService.SignInVerify({
+            email: req.body.email,
+            order_id: req.body.order_id,
+            verification_code: req.body.verification_code,
+        });
+        SuccessResponse.message = "Successfully completed the request";
+        SuccessResponse.data = response;
+        return res.status(StatusCodes.OK).json(SuccessResponse);
+    } catch (error) {
+        ErrorResponse.message = "Something went wrong while verifying signin";
+        ErrorResponse.error = error;
+        return res.status(error.statusCode).json(ErrorResponse);
+    }
+}
+
+
+
+
+
+
+
+async function resetPassword(req, res) {
+    try {
+
+        const response = await AuthService.resetPassword({ password: req.body.newPassword, email: req.body.email });
+
+        SuccessResponse.message = "Successfully completed the request";
+        SuccessResponse.data = response;
+        return res.status(StatusCodes.OK).json(SuccessResponse);
+    } catch (error) {
+        ErrorResponse.message = "Something went wrong while updating password";
+        ErrorResponse.error = error;
+        return res.status(error.statusCode).json(ErrorResponse);
+    }
+}
+
+
+
+module.exports = {
+    SignInRequest,
+    SignInVerify,
+    resetPassword
+};

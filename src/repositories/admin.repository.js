@@ -36,7 +36,7 @@ class AdminRepository extends CrudRepository {
 
 
   async updateAdminToken(email, token) {
-    const updatedAdmin = await Admin.update({ jwt_token: token }, { where: { email } });
+    const updatedAdmin = await Admin.update({ token: token }, { where: { email } });
     if (!updatedAdmin) {
       throw new AppError(
         ["No Admin found related to the corresponding details"],

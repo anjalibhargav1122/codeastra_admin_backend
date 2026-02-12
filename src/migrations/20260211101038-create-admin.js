@@ -1,57 +1,30 @@
 "use strict";
 
+const { enums } = require('../utils/enums');
 
 /** @type {import('sequelize-cli').Migration} */
+
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable("Admins", {
+    await queryInterface.createTable("admins", {
       id: {
         allowNull: false,
         autoIncrement: true,
         primaryKey: true,
         type: Sequelize.INTEGER,
       },
-      full_name: {
+
+      name: {
         type: Sequelize.STRING(50),
         allowNull: false,
-        validate: {
-          len: {
-            args: [3, 50],
-            msg: "Full name must be between 3 and 50 characters long",
-          },
-        },
       },
-      profile_image_url: {
-        type: Sequelize.STRING(100),
-        allowNull: true,
-      },
+
       email: {
-        type: Sequelize.STRING(35),
+        type: Sequelize.STRING(50),
         allowNull: false,
         unique: true,
-        validate: {
-          isEmail: {
-            args: true,
-            msg: "Invalid email format",
-          },
-        },
       },
-   
-      phone_number: {
-        type: Sequelize.STRING(20),
-        allowNull: false,
-        unique: true,
-        validate: {
-          min: {
-            args: 7,
-            msg: "Phone number must be at least 7 digits long",
-          },
-          max: {
-            args: 20,
-            msg: "Phone number can be at most 20 digits long",
-          },
-        },
-      },
+
       password: {
         type: Sequelize.STRING(255),
         allowNull: false,
@@ -62,33 +35,44 @@ module.exports = {
           },
         },
       },
- 
-      jwt_token: {
+
+      profile: {
+        type: Sequelize.STRING,
+        allowNull: true,
+        defaultValue: null,
+      },
+
+      token: {
         type: Sequelize.STRING(255),
         allowNull: true,
         defaultValue: null,
       },
-      is_verified: {
-        type: Sequelize.BOOLEAN,
+
+      type: {
+        type: Sequelize.ENUM(...enums.adminType),
         allowNull: false,
-        defaultValue: true,
+        defaultValue: enums.adminType[0],
       },
+
       status: {
         type: Sequelize.BOOLEAN,
         allowNull: false,
         defaultValue: true,
       },
+
       createdAt: {
         allowNull: false,
         type: Sequelize.DATE,
       },
+
       updatedAt: {
         allowNull: false,
         type: Sequelize.DATE,
       },
     });
   },
+
   async down(queryInterface, Sequelize) {
-    await queryInterface.dropTable("Admins");
+    await queryInterface.dropTable("admins");
   },
 };

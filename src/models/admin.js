@@ -1,5 +1,6 @@
 "use strict";
 const { Model } = require("sequelize");
+const { enums } = require("../utils/enums");
 const { ServerConfig } = require("../config");
 const bcrypt = require("bcrypt");
 
@@ -16,82 +17,57 @@ module.exports = (sequelize, DataTypes) => {
   }
   Admin.init(
     {
-      full_name: {
+      name: {
         type: DataTypes.STRING(50),
         allowNull: false,
         validate: {
           len: {
-            args: [3, 50],
-            msg: "Full name must be between 3 and 50 characters long",
+            args: [2, 50],
+            msg: "Name must be between 2 and 50 characters long.",
           },
         },
       },
-      profile_image_url: {
-        type: DataTypes.STRING(100),
-        allowNull: true,
-      },
+
       email: {
-        type: DataTypes.STRING(35),
+        type: DataTypes.STRING(50),
         allowNull: false,
-                unique: {
-          args: true,
-          msg: "An account already exists with this email",
-        },
+        unique: true,
         validate: {
           isEmail: {
-            args: true,
-            msg: "Invalid email format",
-          },
-          len: {
-            args: [5, 35],
-            msg: "Email must be between 5 and 35 characters long",
+            msg: "Please provide a valid email address.",
           },
         },
       },
-   
-      phone_number: {
-        type: DataTypes.STRING(20),
-        allowNull: false,
-        unique: {
-          args: true,
-          msg: "An account already exists with this phone number",
-        },
-        validate: {
-          len: {
-            args: [7, 20],
-            msg: "Phone number must be between 7 and 20 characters long",
-          },
-          isNumeric: {
-            args: true,
-            msg: "Phone number must contain only digits",
-          },
-        },
-      },
+
       password: {
         type: DataTypes.STRING(255),
         allowNull: false,
         validate: {
           is: {
-            args: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,200}$/,
-            msg: "Password must be 8-50 characters long and include at least one uppercase letter, one lowercase letter, one number, and one special character.",
-          },
-          len: {
-            args: [8, 200],
-            msg: "Password must be between 8 and 200 characters long",
+            args: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,50}$/,
+            msg: "Password must be 8-50 characters long and include uppercase, lowercase, number and special character.",
           },
         },
       },
-   
-      jwt_token: {
+
+      profile: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        defaultValue: null,
+      },
+
+      token: {
         type: DataTypes.STRING(255),
         allowNull: true,
         defaultValue: null,
       },
-      is_verified: {
-        type: DataTypes.BOOLEAN,
+
+      type: {
+        type: DataTypes.ENUM(...enums.adminType),
         allowNull: false,
-        defaultValue: true,
+        defaultValue: "admin",
       },
+
       status: {
         type: DataTypes.BOOLEAN,
         allowNull: false,
@@ -101,15 +77,17 @@ module.exports = (sequelize, DataTypes) => {
     {
       sequelize,
       modelName: "Admin",
-    }
+      tableName: "admins",
+    },
   );
 
-  Admin.beforeCreate(function encrypt(admin) {
-    const encryptedPassword = bcrypt.hashSync(
+  Admin.beforeCreate(async (admin) => {
+    const encryptedPassword = await bcrypt.hash(
       admin.password,
-      +ServerConfig.Bcrypt.SALT_ROUNDS
+      Number(ServerConfig.SALT_ROUNDS),
     );
     admin.password = encryptedPassword;
   });
+
   return Admin;
 };

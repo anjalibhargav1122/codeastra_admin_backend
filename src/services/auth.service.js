@@ -8,14 +8,12 @@ const serverConfig = require("../config/server-config");
 
 const AdminRepositories = new AdminRepository();
 
-
-
-async function SignInRequest(params) {
+async function signInRequest(params) {
   try {
     const response = await AdminRepositories.getAdminByEmail(params.email);
     const passwordMatch = await Auth.checkPassword(
       params.password,
-      response.password
+      response.password,
     );
 
     if (!passwordMatch) {
@@ -57,13 +55,13 @@ async function SignInRequest(params) {
       }), // 2 minutes
       "EX",
       600, // 10 minutes in seconds
-      "NX"
+      "NX",
     );
 
     if (setDataToRedis === null) {
       throw new AppError(
         ["Signin request already exists"],
-        StatusCodes.BAD_REQUEST
+        StatusCodes.BAD_REQUEST,
       );
     }
 
@@ -86,16 +84,16 @@ async function SignInRequest(params) {
     } else {
       throw new AppError(
         ["Something went wrong while signing in"],
-        StatusCodes.INTERNAL_SERVER_ERROR
+        StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
   }
 }
 
-async function SignInVerify(params) {
+async function signInVerify(params) {
   try {
     const redisSignInData = await RedisConfig.get(
-      `signin:request_${params.email}`
+      `signin:request_${params.email}`,
     );
 
     if (!redisSignInData) {
@@ -103,7 +101,7 @@ async function SignInVerify(params) {
         [
           "No signin request found for the corresponding email, please initiate a new signin request",
         ],
-        StatusCodes.BAD_REQUEST
+        StatusCodes.BAD_REQUEST,
       );
     }
     const parsedData = JSON.parse(redisSignInData);
@@ -112,21 +110,21 @@ async function SignInVerify(params) {
         [
           "No signin request found for the corresponding order, please initiate a new signin request",
         ],
-        StatusCodes.BAD_REQUEST
+        StatusCodes.BAD_REQUEST,
       );
     }
 
     if (parsedData.otpExpiresAt < Date.now()) {
       throw new AppError(
         ["Verification code has expired, please initiate a new signup request"],
-        StatusCodes.BAD_REQUEST
+        StatusCodes.BAD_REQUEST,
       );
     }
 
     if (parsedData.otp != params.verification_code) {
       throw new AppError(
         ["Invalid OTP, please try again"],
-        StatusCodes.BAD_REQUEST
+        StatusCodes.BAD_REQUEST,
       );
     }
 
@@ -151,25 +149,24 @@ async function SignInVerify(params) {
     } else {
       throw new AppError(
         ["Something went wrong while verifying signin request"],
-        StatusCodes.INTERNAL_SERVER_ERROR
+        StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
   }
 }
 
-
-
-
-
 async function resetPassword(data) {
   try {
-
-
     const Admin = await AdminRepositories.getAdminByEmail(data.email);
-    const hashPassword = await bcrypt.hash(data.password, +serverConfig.Bcrypt.SALT_ROUNDS);
+    const hashPassword = await bcrypt.hash(
+      data.password,
+      +serverConfig.Bcrypt.SALT_ROUNDS,
+    );
 
     data.password = hashPassword;
-    return await AdminRepositories.update(Admin.id, { password: data.password });
+    return await AdminRepositories.update(Admin.id, {
+      password: data.password,
+    });
   } catch (error) {
     console.log(error);
     if (
@@ -187,27 +184,31 @@ async function resetPassword(data) {
     } else {
       throw new AppError(
         ["Something went wrong while fetching profile request"],
-        StatusCodes.INTERNAL_SERVER_ERROR
+        StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
   }
 }
+
 async function changePassword(data) {
   try {
-
-
     const Admin = await AdminRepositories.getAdminByEmail(data.email);
     const isMatch = await bcrypt.compare(data.oldPassword, Admin.password);
     if (!isMatch) {
       throw new AppError(
         ["Current password incorrect"],
-        StatusCodes.UNAUTHORIZED
+        StatusCodes.UNAUTHORIZED,
       );
     }
-    const hashPassword = await bcrypt.hash(data.newPassword, +serverConfig.Bcrypt.SALT_ROUNDS);
+    const hashPassword = await bcrypt.hash(
+      data.newPassword,
+      +serverConfig.Bcrypt.SALT_ROUNDS,
+    );
 
     data.newPassword = hashPassword;
-    return await AdminRepositories.update(Admin.id, { password: data.newPassword });
+    return await AdminRepositories.update(Admin.id, {
+      password: data.newPassword,
+    });
   } catch (error) {
     console.log(error);
     if (
@@ -225,14 +226,13 @@ async function changePassword(data) {
     } else {
       throw new AppError(
         ["Something went wrong while fetching profile request"],
-        StatusCodes.INTERNAL_SERVER_ERROR
+        StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
   }
 }
 
-
-async function SignOut(email) {
+async function signOut(email) {
   try {
     const response = await AdminRepositories.updateAdminToken(email, null);
     return response;
@@ -254,7 +254,7 @@ async function SignOut(email) {
     ) {
       throw new AppError(
         ["Invalid value for enum field"],
-        StatusCodes.BAD_REQUEST
+        StatusCodes.BAD_REQUEST,
       );
     }
 
@@ -263,7 +263,7 @@ async function SignOut(email) {
     } else {
       throw new AppError(
         ["Something went wrong while signout"],
-        StatusCodes.INTERNAL_SERVER_ERROR
+        StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
   }
@@ -291,25 +291,23 @@ async function isAuthenticated(token) {
     } else {
       throw new AppError(
         ["Something went wrong while proceeding ahead"],
-        StatusCodes.INTERNAL_SERVER_ERROR
+        StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
   }
 }
 
-async function GoogleMfaSignIn(params) {
+async function googleMfaSignIn(params) {
   try {
     const user = await AdminRepositories.getByEmailForSignIn(params.email);
     if (!user) {
       throw new AppError(
         ["Email is not associated with any account"],
-        StatusCodes.NOT_FOUND
+        StatusCodes.NOT_FOUND,
       );
     }
 
-    await FirebaseConfig.auth().verifyIdToken(
-      params.token
-    );
+    await FirebaseConfig.auth().verifyIdToken(params.token);
     const jwt = await Auth.createToken(params.email);
     await AdminRepositories.updateAdminToken(params.email, jwt);
     return jwt;
@@ -322,7 +320,7 @@ async function GoogleMfaSignIn(params) {
     ) {
       throw new AppError(
         ["Invalid or expired token"],
-        StatusCodes.UNAUTHORIZED
+        StatusCodes.UNAUTHORIZED,
       );
     }
     if (
@@ -341,19 +339,18 @@ async function GoogleMfaSignIn(params) {
     } else {
       throw new AppError(
         ["Something went wrong while signing in"],
-        StatusCodes.INTERNAL_SERVER_ERROR
+        StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
   }
 }
 
 module.exports = {
-
-  SignInRequest,
-  SignInVerify,
+  signInRequest,
+  signInVerify,
   resetPassword,
-  SignOut,
+  signOut,
   isAuthenticated,
-  GoogleMfaSignIn,
-  changePassword
+  googleMfaSignIn,
+  changePassword,
 };

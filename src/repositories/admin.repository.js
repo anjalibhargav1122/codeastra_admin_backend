@@ -47,7 +47,15 @@ class AdminRepository extends CrudRepository {
   }
 
 
- 
+   async getByEmailForSignIn(email) {
+    const response = await Admin.findOne({
+      where: {
+        email,
+      },
+    });
+
+    return response;
+  }
 
 }
 

@@ -9,19 +9,23 @@ const router = express.Router();
 router.post(
     "/signin",
     AuthMiddleware.validateSignInRequest,
-    AuthController.SignInRequest
+    AuthController.signInRequest
 );
 
 router.post(
     "/verify-code",
     AuthMiddleware.validateSignInVerify,
-    AuthController.SignInVerify
+    AuthController.signInVerify
 );
 
-router.patch("/reset-password", AuthMiddleware.validateForgotPassword, AuthController.resetPassword)
-// router.patch("/change-password", AuthMiddleware.validateForgotPassword, AuthController.resetPassword)
-router.post("/signout", AuthMiddleware.checkAuth, AuthController.SignOut);
-
+router.patch("/reset-password", AuthMiddleware.validateResetPassword, AuthController.resetPassword)
+router.patch("/change-password", AuthMiddleware.checkAuth, AuthMiddleware.validateForgotPassword, AuthController.changePassword)
+router.post("/signout", AuthMiddleware.checkAuth, AuthController.signOut);
+router.post(
+    "/google-login",
+    AuthMiddleware.GoogleMfaSignIn,
+    AuthController.googleMfaSignIn
+);
 
 
 module.exports = router;

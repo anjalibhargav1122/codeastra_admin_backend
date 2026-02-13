@@ -5,7 +5,7 @@ const { SuccessResponse, ErrorResponse } = require("../utils/common");
 
 
 
-async function SignInRequest(req, res) {
+async function signInRequest(req, res) {
     try {
         const response = await AuthService.SignInRequest({
             email: req.body.email,
@@ -23,7 +23,7 @@ async function SignInRequest(req, res) {
     }
 }
 
-async function SignInVerify(req, res) {
+async function signInVerify(req, res) {
     try {
         const response = await AuthService.SignInVerify({
             email: req.body.email,
@@ -42,10 +42,6 @@ async function SignInVerify(req, res) {
 
 
 
-
-
-
-
 async function resetPassword(req, res) {
     try {
 
@@ -60,27 +56,58 @@ async function resetPassword(req, res) {
         return res.status(error.statusCode).json(ErrorResponse);
     }
 }
+async function changePassword(req, res) {
+    try {
 
+        const response = await AuthService.changePassword({ oldPassword: req.body.oldPassword, newPassword: req.body.newPassword, email: req.user.email });
 
-async function SignOut(req, res) {
-  try {
-     await AuthService.SignOut(req.user.email)
-
-    SuccessResponse.message = "Admin signed out successfully";
-    SuccessResponse.data = {};
-    return res.status(StatusCodes.OK).json(SuccessResponse);
-
-  } catch (error) {
-    ErrorResponse.message = "Something went wrong during sign out";
-    ErrorResponse.error = error;
-    return res.status(error.statusCode || 500).json(ErrorResponse);
-  }
+        SuccessResponse.message = "Successfully completed the request";
+        SuccessResponse.data = response;
+        return res.status(StatusCodes.OK).json(SuccessResponse);
+    } catch (error) {
+        ErrorResponse.message = "Something went wrong while updating password";
+        ErrorResponse.error = error;
+        return res.status(error.statusCode).json(ErrorResponse);
+    }
 }
 
 
+async function signOut(req, res) {
+    try {
+        await AuthService.SignOut(req.user.email)
+
+        SuccessResponse.message = "Admin signed out successfully";
+        SuccessResponse.data = {};
+        return res.status(StatusCodes.OK).json(SuccessResponse);
+
+    } catch (error) {
+        ErrorResponse.message = "Something went wrong during sign out";
+        ErrorResponse.error = error;
+        return res.status(error.statusCode || 500).json(ErrorResponse);
+    }
+}
+
+async function googleMfaSignIn(req, res) {
+    try {
+        const response = await AuthService.GoogleMfaSignIn({
+            email: req.body.email.trim(),
+            token: req.body.token,
+        });
+        SuccessResponse.message = "Successfully completed the request";
+        SuccessResponse.data = response;
+        return res.status(StatusCodes.OK).json(SuccessResponse);
+    } catch (error) {
+        ErrorResponse.message = "Something went wrong while signing in";
+        ErrorResponse.error = error;
+        return res.status(error.statusCode).json(ErrorResponse);
+    }
+}
+
 module.exports = {
-    SignInRequest,
-    SignInVerify,
+    signInRequest,
+    signInVerify,
     resetPassword,
-    SignOut
+    signOut,
+    googleMfaSignIn,
+    changePassword
 };

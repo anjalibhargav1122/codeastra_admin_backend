@@ -3,7 +3,7 @@ const { AdminRepository } = require("../repositories");
 const AppError = require("../utils/errors/app-error");
 const { Utility, Auth } = require("../utils/common");
 const bcrypt = require("bcrypt");
-const { EmailConfig, RedisConfig } = require("../config");
+const { EmailConfig, RedisConfig, FirebaseConfig } = require("../config");
 const serverConfig = require("../config/server-config");
 
 const AdminRepositories = new AdminRepository();
@@ -192,6 +192,44 @@ async function resetPassword(data) {
     }
   }
 }
+async function changePassword(data) {
+  try {
+
+
+    const Admin = await AdminRepositories.getAdminByEmail(data.email);
+    const isMatch = await bcrypt.compare(data.oldPassword, Admin.password);
+    if (!isMatch) {
+      throw new AppError(
+        ["Current password incorrect"],
+        StatusCodes.UNAUTHORIZED
+      );
+    }
+    const hashPassword = await bcrypt.hash(data.newPassword, +serverConfig.Bcrypt.SALT_ROUNDS);
+
+    data.newPassword = hashPassword;
+    return await AdminRepositories.update(Admin.id, { password: data.newPassword });
+  } catch (error) {
+    console.log(error);
+    if (
+      error.name == "SequelizeValidationError" ||
+      error.name == "SequelizeUniqueConstraintError"
+    ) {
+      let explanation = [];
+      error.errors.forEach((err) => {
+        explanation.push(err.message);
+      });
+      throw new AppError(explanation, StatusCodes.BAD_REQUEST);
+    }
+    if (error.explanation && error.statusCode) {
+      throw new AppError(error.explanation, error.statusCode);
+    } else {
+      throw new AppError(
+        ["Something went wrong while fetching profile request"],
+        StatusCodes.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+}
 
 
 async function SignOut(email) {
@@ -259,11 +297,63 @@ async function isAuthenticated(token) {
   }
 }
 
+async function GoogleMfaSignIn(params) {
+  try {
+    const user = await AdminRepositories.getByEmailForSignIn(params.email);
+    if (!user) {
+      throw new AppError(
+        ["Email is not associated with any account"],
+        StatusCodes.NOT_FOUND
+      );
+    }
+
+    await FirebaseConfig.auth().verifyIdToken(
+      params.token
+    );
+    const jwt = await Auth.createToken(params.email);
+    await AdminRepositories.updateAdminToken(params.email, jwt);
+    return jwt;
+  } catch (error) {
+    console.log(error);
+    if (
+      error.code === "auth/argument-error" ||
+      error.code === "auth/id-token-expired" ||
+      error.code === "auth/id-token-revoked"
+    ) {
+      throw new AppError(
+        ["Invalid or expired token"],
+        StatusCodes.UNAUTHORIZED
+      );
+    }
+    if (
+      error.name == "SequelizeValidationError" ||
+      error.name == "SequelizeUniqueConstraintError"
+    ) {
+      let explanation = [];
+      error.errors.forEach((err) => {
+        explanation.push(err.message);
+      });
+      throw new AppError(explanation, StatusCodes.BAD_REQUEST);
+    }
+
+    if (error.explanation && error.statusCode) {
+      throw new AppError(error.explanation, error.statusCode);
+    } else {
+      throw new AppError(
+        ["Something went wrong while signing in"],
+        StatusCodes.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+}
+
 module.exports = {
 
   SignInRequest,
   SignInVerify,
   resetPassword,
   SignOut,
-  isAuthenticated
+  isAuthenticated,
+  GoogleMfaSignIn,
+  changePassword
 };

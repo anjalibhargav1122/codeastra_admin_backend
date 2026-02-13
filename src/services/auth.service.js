@@ -194,11 +194,76 @@ async function resetPassword(data) {
 }
 
 
+async function SignOut(email) {
+  try {
+    const response = await AdminRepositories.updateAdminToken(email, null);
+    return response;
+  } catch (error) {
+    console.log(error);
+    if (
+      error.name == "SequelizeValidationError" ||
+      error.name == "SequelizeUniqueConstraintError"
+    ) {
+      let explanation = [];
+      error.errors.forEach((err) => {
+        explanation.push(err.message);
+      });
+      throw new AppError(explanation, StatusCodes.BAD_REQUEST);
+    } else if (
+      error.name == "SequelizeDatabaseError" &&
+      error.original &&
+      error.original.routine == "enum_in"
+    ) {
+      throw new AppError(
+        ["Invalid value for enum field"],
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    if (error.explanation && error.statusCode) {
+      throw new AppError(error.explanation, error.statusCode);
+    } else {
+      throw new AppError(
+        ["Something went wrong while signout"],
+        StatusCodes.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+}
+
+async function isAuthenticated(token) {
+  try {
+    const response = await Auth.verifyToken(token);
+    const user = await AdminRepositories.getAdminByEmail(response.email);
+    if (user.token !== token) {
+      throw new AppError(["Invalid JWT token"], StatusCodes.FORBIDDEN);
+    }
+    return user;
+  } catch (error) {
+    console.log(error);
+    if (error instanceof AppError) throw error;
+    if (error.name == "JsonWebTokenError") {
+      throw new AppError(["Invalid JWT token"], StatusCodes.FORBIDDEN);
+    }
+    if (error.name == "TokenExpiredError") {
+      throw new AppError(["JWT token expired"], StatusCodes.FORBIDDEN);
+    }
+    if (error.explanation && error.statusCode) {
+      throw new AppError(error.explanation, error.statusCode);
+    } else {
+      throw new AppError(
+        ["Something went wrong while proceeding ahead"],
+        StatusCodes.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+}
 
 module.exports = {
 
   SignInRequest,
   SignInVerify,
   resetPassword,
-
+  SignOut,
+  isAuthenticated
 };

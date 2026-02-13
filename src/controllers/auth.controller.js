@@ -62,9 +62,25 @@ async function resetPassword(req, res) {
 }
 
 
+async function SignOut(req, res) {
+  try {
+     await AuthService.SignOut(req.user.email)
+
+    SuccessResponse.message = "Admin signed out successfully";
+    SuccessResponse.data = {};
+    return res.status(StatusCodes.OK).json(SuccessResponse);
+
+  } catch (error) {
+    ErrorResponse.message = "Something went wrong during sign out";
+    ErrorResponse.error = error;
+    return res.status(error.statusCode || 500).json(ErrorResponse);
+  }
+}
+
 
 module.exports = {
     SignInRequest,
     SignInVerify,
-    resetPassword
+    resetPassword,
+    SignOut
 };

@@ -7,17 +7,21 @@ const router = express.Router();
 
 
 router.post(
-    "/initiate/signin",
+    "/signin",
     AuthMiddleware.validateSignInRequest,
     AuthController.SignInRequest
 );
 
 router.post(
-    "/verify/signin",
+    "/verify-code",
     AuthMiddleware.validateSignInVerify,
     AuthController.SignInVerify
 );
 
-router.patch("/frogotpassword", AuthMiddleware.validateForgotPassword, AuthController.resetPassword)
+router.patch("/reset-password", AuthMiddleware.validateForgotPassword, AuthController.resetPassword)
+// router.patch("/change-password", AuthMiddleware.validateForgotPassword, AuthController.resetPassword)
+router.post("/signout", AuthMiddleware.checkAuth, AuthController.SignOut);
+
+
 
 module.exports = router;

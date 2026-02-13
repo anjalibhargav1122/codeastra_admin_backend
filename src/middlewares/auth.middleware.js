@@ -1,6 +1,7 @@
 const { StatusCodes } = require("http-status-codes");
 const { ErrorResponse } = require("../utils/common");
 const AppError = require("../utils/errors/app-error");
+const { AuthService } = require("../services");
 
 
 
@@ -154,10 +155,30 @@ function validateForgotPassword(req, res, next) {
   next();
 }
 
-
+async function checkAuth(req, res, next) {
+  try {
+    const token = req.headers["authorization"];
+    if (!token) {
+      throw new AppError(["Missing JWT Token"], StatusCodes.FORBIDDEN);
+    }
+    const data = token.split(" ")[1];
+    const response = await AuthService.isAuthenticated(data);
+    if(response){
+      req.user = response;
+      next();
+    }else{
+      throw new AppError(["Invalid JWT Token"], StatusCodes.FORBIDDEN);
+    }
+  } catch (error) {
+    ErrorResponse.message = "Something went wrong while proceeding ahead";
+    ErrorResponse.error = error;
+    return res.status(ErrorResponse.error.statusCode).json(ErrorResponse);
+  }
+}
 
 module.exports = {
    validateSignInRequest,
   validateSignInVerify,
-   validateForgotPassword
+   validateForgotPassword,
+   checkAuth
 };

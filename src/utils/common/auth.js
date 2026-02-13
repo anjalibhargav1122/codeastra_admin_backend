@@ -2,6 +2,7 @@ const bcrypt = require('bcrypt');
 const jwt = require("jsonwebtoken");
 const util = require("util");
 const { ServerConfig } = require('../../config');
+const serverConfig = require('../../config/server-config');
 const signAsync = util.promisify(jwt.sign);
 
 async function checkPassword(plainPassword, encryptedPassword) {
@@ -14,7 +15,7 @@ async function checkPassword(plainPassword, encryptedPassword) {
 
 async function createToken(email) {
   try {
- 
+
     const payload = { email };
     const token = await signAsync(payload, ServerConfig.JWT.SECRET, {
       expiresIn: ServerConfig.JWT.EXPIRY,
@@ -25,10 +26,17 @@ async function createToken(email) {
   }
 }
 
-
+async function verifyToken(token) {
+  try {
+    const data = jwt.verify(token, serverConfig.JWT.SECRET);
+    return data;
+  } catch (error) {
+    throw error;
+  }
+}
 
 module.exports = {
-    checkPassword,
-    createToken,
-  
+  checkPassword,
+  createToken,
+  verifyToken
 }

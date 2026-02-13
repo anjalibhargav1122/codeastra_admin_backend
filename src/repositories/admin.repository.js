@@ -45,6 +45,10 @@ class AdminRepository extends CrudRepository {
     }
     return updatedAdmin;
   }
+
+
+ 
+
 }
 
 module.exports = AdminRepository;

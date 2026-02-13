@@ -3,23 +3,28 @@ const { AdminRepository } = require("../repositories");
 const AppError = require("../utils/errors/app-error");
 const { Auth } = require("../utils/common");
 const bcrypt = require("bcrypt");
-const { EmailConfig, RedisConfig, FirebaseConfig } = require("../config");
+const { RedisConfig, FirebaseConfig, Mailer } = require("../config");
 const serverConfig = require("../config/server-config");
 
 const adminRepository = new AdminRepository();
 
 async function signInRequest(data) {
   try {
-    const response = await adminRepository.getAdminByEmail(data.email);
-    const passwordMatch = await Auth.checkPassword(
-      data.password,
-      response.password,
-    );
-    if (!passwordMatch) {
+    const admin = await adminRepository.getAdminByEmail(data.email);
+
+    if (!admin) {
       throw new AppError("Invalid Credentials", StatusCodes.BAD_REQUEST);
     }
 
-    const email = response.email;
+    const passwordMatch = await Auth.checkPassword(
+      data.password,
+      admin.password,
+    );
+
+    if (!passwordMatch) {
+      throw new AppError("Invalid Credentials", StatusCodes.BAD_REQUEST);
+    }
+    const email = admin.email;
     const cooldownKey = `otp-cooldown:${email}`;
 
     // Check for existing cooldown
@@ -34,10 +39,19 @@ async function signInRequest(data) {
 
     const otp = await Auth.generateOTP();
     const uuid = await Auth.generateUUID();
-    const type = response?.type;
+    const type = admin.type;
+
+    // Save in Redis (2 min expiry)
+    await RedisConfig.set(
+      `${uuid}-signin`,
+      JSON.stringify({ uuid, otp, email, type }),
+      "EX",
+      120,
+    );
 
     try {
-      const content = `<html>
+      // Email content
+      const html = `<html>
         <body>
         <div style="font-family: Arial, sans-serif; line-height: 1.6;">
               <h2 style="color: #333;">Codeastra OTP Verification</h2>
@@ -50,33 +64,27 @@ async function signInRequest(data) {
         </body>
       </html>`;
 
-      const to = email;
-      const subject = "OTP Verification";
-      EmailConfig.sendEmail({ to, subject, content });
+      // Send email
+      await Mailer.sendEmail({
+        to: admin.email,
+        subject: "OTP Verification",
+        html,
+      });
 
       // Set cooldown for 2 minutes
       await RedisConfig.set(cooldownKey, "true", "EX", 120);
     } catch (error) {
-      console.log(error, "in service");
       throw new AppError(
         "Something went wrong while sending otp",
         StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
 
-    await RedisConfig.set(
-      `${uuid}-signin`,
-      JSON.stringify({ uuid, otp, email, type }),
-      "EX",
-      120,
-    );
-
     return {
       uuid,
       sessionEndTime: new Date(Date.now() + 2 * 60 * 1000).toISOString(),
     };
   } catch (error) {
-    console.log(error, "in service");
     if (
       error.name == "SequelizeValidationError" ||
       error.name == "SequelizeUniqueConstraintError"
@@ -91,7 +99,7 @@ async function signInRequest(data) {
       throw new AppError(error.explanation, error.statusCode);
     } else {
       throw new AppError(
-        "Something went wrong while sending otp",
+        "Something went wrong during sign-in request",
         StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }

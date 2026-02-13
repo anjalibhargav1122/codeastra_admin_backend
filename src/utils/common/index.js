@@ -1,6 +1,5 @@
 module.exports = {
   ErrorResponse: require("./error-response"),
   SuccessResponse: require("./success-response"),
-  Utility: require('./utility'),
-  Auth: require('./auth'),
+  Auth: require("./auth"),
 };

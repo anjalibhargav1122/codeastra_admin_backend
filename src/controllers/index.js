@@ -1,3 +1,3 @@
 module.exports = {
-    AuthController: require("./auth.controller"),
+    AdminController: require("./admin.controller"),
 }

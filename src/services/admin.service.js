@@ -1,36 +1,47 @@
 const { StatusCodes } = require("http-status-codes");
 const { AdminRepository } = require("../repositories");
 const AppError = require("../utils/errors/app-error");
-const { Utility, Auth } = require("../utils/common");
+const { Auth } = require("../utils/common");
 const bcrypt = require("bcrypt");
 const { EmailConfig, RedisConfig, FirebaseConfig } = require("../config");
 const serverConfig = require("../config/server-config");
 
-const AdminRepositories = new AdminRepository();
+const adminRepository = new AdminRepository();
 
-async function signInRequest(params) {
+async function signInRequest(data) {
   try {
-    const response = await AdminRepositories.getAdminByEmail(params.email);
+    const response = await adminRepository.getAdminByEmail(data.email);
     const passwordMatch = await Auth.checkPassword(
-      params.password,
+      data.password,
       response.password,
     );
-
     if (!passwordMatch) {
-      throw new AppError(["Invalid Credentials"], StatusCodes.BAD_REQUEST);
+      throw new AppError("Invalid Credentials", StatusCodes.BAD_REQUEST);
     }
-    const orderId =
-      Utility.generateUniqueId(2) +
-      Utility.generateUniqueId(4) +
-      Utility.generateUniqueId(2);
 
-    const otp = Utility.generateNumericOtp(6);
+    const email = response.email;
+    const cooldownKey = `otp-cooldown:${email}`;
 
-    const htmlContent = `<html>
+    // Check for existing cooldown
+    const cooldownExists = await RedisConfig.get(cooldownKey);
+
+    if (cooldownExists) {
+      throw new AppError(
+        "Please wait 2 minutes before requesting a new OTP.",
+        StatusCodes.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const otp = await Auth.generateOTP();
+    const uuid = await Auth.generateUUID();
+    const type = response?.type;
+
+    try {
+      const content = `<html>
         <body>
         <div style="font-family: Arial, sans-serif; line-height: 1.6;">
-              <h2 style="color: #333;">OTP Verification</h2>
-              <p>Dear Admin,</p>
+              <h2 style="color: #333;">Codeastra OTP Verification</h2>
+              <p>Dear User,</p>
               <p>Your One-Time Password (OTP) for verification is:</p>
               <p style="font-size: 24px; font-weight: bold; color: #2c3e50;">${otp}</p>
               <p>Please enter this OTP to proceed with your verification.</p>
@@ -39,35 +50,33 @@ async function signInRequest(params) {
         </body>
       </html>`;
 
-    EmailConfig.sendEmail({
-      to: params.email,
-      subject: "OTP for Email Verification",
-      htmlContent: htmlContent,
-    });
+      const to = email;
+      const subject = "OTP Verification";
+      EmailConfig.sendEmail({ to, subject, content });
 
-    const setDataToRedis = await RedisConfig.set(
-      `signin:request_${params.email}`,
-      JSON.stringify({
-        orderId,
-        otp,
-        resend: 0,
-        otpExpiresAt: Date.now() + 2 * 60 * 1000,
-      }), // 2 minutes
-      "EX",
-      600, // 10 minutes in seconds
-      "NX",
-    );
-
-    if (setDataToRedis === null) {
+      // Set cooldown for 2 minutes
+      await RedisConfig.set(cooldownKey, "true", "EX", 120);
+    } catch (error) {
+      console.log(error, "in service");
       throw new AppError(
-        ["Signin request already exists"],
-        StatusCodes.BAD_REQUEST,
+        "Something went wrong while sending otp",
+        StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
 
-    return orderId;
+    await RedisConfig.set(
+      `${uuid}-signin`,
+      JSON.stringify({ uuid, otp, email, type }),
+      "EX",
+      120,
+    );
+
+    return {
+      uuid,
+      sessionEndTime: new Date(Date.now() + 2 * 60 * 1000).toISOString(),
+    };
   } catch (error) {
-    console.log(error);
+    console.log(error, "in service");
     if (
       error.name == "SequelizeValidationError" ||
       error.name == "SequelizeUniqueConstraintError"
@@ -78,12 +87,11 @@ async function signInRequest(params) {
       });
       throw new AppError(explanation, StatusCodes.BAD_REQUEST);
     }
-
     if (error.explanation && error.statusCode) {
       throw new AppError(error.explanation, error.statusCode);
     } else {
       throw new AppError(
-        ["Something went wrong while signing in"],
+        "Something went wrong while sending otp",
         StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
@@ -129,7 +137,7 @@ async function signInVerify(params) {
     }
 
     const jwt = await Auth.createToken(params.email);
-    await AdminRepositories.updateAdminToken(params.email, jwt);
+    await adminRepository.updateAdminToken(params.email, jwt);
     await RedisConfig.del(`signin:request_${params.email}`);
     return jwt;
   } catch (error) {
@@ -157,14 +165,14 @@ async function signInVerify(params) {
 
 async function resetPassword(data) {
   try {
-    const Admin = await AdminRepositories.getAdminByEmail(data.email);
+    const Admin = await adminRepository.getAdminByEmail(data.email);
     const hashPassword = await bcrypt.hash(
       data.password,
       +serverConfig.Bcrypt.SALT_ROUNDS,
     );
 
     data.password = hashPassword;
-    return await AdminRepositories.update(Admin.id, {
+    return await adminRepository.update(Admin.id, {
       password: data.password,
     });
   } catch (error) {
@@ -192,7 +200,7 @@ async function resetPassword(data) {
 
 async function changePassword(data) {
   try {
-    const Admin = await AdminRepositories.getAdminByEmail(data.email);
+    const Admin = await adminRepository.getAdminByEmail(data.email);
     const isMatch = await bcrypt.compare(data.oldPassword, Admin.password);
     if (!isMatch) {
       throw new AppError(
@@ -206,7 +214,7 @@ async function changePassword(data) {
     );
 
     data.newPassword = hashPassword;
-    return await AdminRepositories.update(Admin.id, {
+    return await adminRepository.update(Admin.id, {
       password: data.newPassword,
     });
   } catch (error) {
@@ -234,7 +242,7 @@ async function changePassword(data) {
 
 async function signOut(email) {
   try {
-    const response = await AdminRepositories.updateAdminToken(email, null);
+    const response = await adminRepository.updateAdminToken(email, null);
     return response;
   } catch (error) {
     console.log(error);
@@ -272,7 +280,7 @@ async function signOut(email) {
 async function isAuthenticated(token) {
   try {
     const response = await Auth.verifyToken(token);
-    const user = await AdminRepositories.getAdminByEmail(response.email);
+    const user = await adminRepository.getAdminByEmail(response.email);
     if (user.token !== token) {
       throw new AppError(["Invalid JWT token"], StatusCodes.FORBIDDEN);
     }
@@ -299,7 +307,7 @@ async function isAuthenticated(token) {
 
 async function googleMfaSignIn(params) {
   try {
-    const user = await AdminRepositories.getByEmailForSignIn(params.email);
+    const user = await adminRepository.getByEmailForSignIn(params.email);
     if (!user) {
       throw new AppError(
         ["Email is not associated with any account"],
@@ -309,7 +317,7 @@ async function googleMfaSignIn(params) {
 
     await FirebaseConfig.auth().verifyIdToken(params.token);
     const jwt = await Auth.createToken(params.email);
-    await AdminRepositories.updateAdminToken(params.email, jwt);
+    await adminRepository.updateAdminToken(params.email, jwt);
     return jwt;
   } catch (error) {
     console.log(error);

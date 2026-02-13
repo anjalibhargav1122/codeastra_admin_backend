@@ -1,40 +1,40 @@
 const express = require("express");
-const { AuthController } = require("../../controllers");
-const { AuthMiddleware } = require("../../middlewares");
+const { AdminController } = require("../../controllers");
+const { AdminMiddleware } = require("../../middlewares");
 
 const router = express.Router();
 
 router.post(
   "/signin",
-  AuthMiddleware.validateSignInRequest,
-  AuthController.signInRequest,
+  AdminMiddleware.validateSignInRequest,
+  AdminController.signInRequest,
 );
 
 router.post(
   "/verify-code",
-  AuthMiddleware.validateSignInVerify,
-  AuthController.signInVerify,
+  AdminMiddleware.validateSignInVerify,
+  AdminController.signInVerify,
 );
 
 router.patch(
   "/reset-password",
-  AuthMiddleware.validateResetPassword,
-  AuthController.resetPassword,
+  AdminMiddleware.validateResetPassword,
+  AdminController.resetPassword,
 );
 
 router.patch(
   "/change-password",
-  AuthMiddleware.checkAuth,
-  AuthMiddleware.validateForgotPassword,
-  AuthController.changePassword,
+  AdminMiddleware.checkAuth,
+  AdminMiddleware.validateForgotPassword,
+  AdminController.changePassword,
 );
 
-router.post("/signout", AuthMiddleware.checkAuth, AuthController.signOut);
+router.post("/signout", AdminMiddleware.checkAuth, AdminController.signOut);
 
 router.post(
   "/google-login",
-  AuthMiddleware.GoogleMfaSignIn,
-  AuthController.googleMfaSignIn,
+  AdminMiddleware.googleMfaSignIn,
+  AdminController.googleMfaSignIn,
 );
 
 module.exports = router;

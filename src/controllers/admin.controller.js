@@ -12,7 +12,6 @@ async function signInRequest(req, res) {
     SuccessResponse.data = response;
     return res.status(StatusCodes.OK).json(SuccessResponse);
   } catch (error) {
-    ErrorResponse.message = "Something went wrong while signing in";
     ErrorResponse.error = error;
     return res.status(error.statusCode).json(ErrorResponse);
   }

@@ -77,10 +77,26 @@ async function SignOut(req, res) {
   }
 }
 
+async function GoogleMfaSignIn(req, res) {
+  try {
+    const response = await AuthService.GoogleMfaSignIn({
+      email: req.body.email.trim(),
+      token: req.body.token,
+    });
+    SuccessResponse.message = "Successfully completed the request";
+    SuccessResponse.data = response;
+    return res.status(StatusCodes.OK).json(SuccessResponse);
+  } catch (error) {
+    ErrorResponse.message = "Something went wrong while signing in";
+    ErrorResponse.error = error;
+    return res.status(error.statusCode).json(ErrorResponse);
+  }
+}
 
 module.exports = {
     SignInRequest,
     SignInVerify,
     resetPassword,
-    SignOut
+    SignOut,
+    GoogleMfaSignIn
 };

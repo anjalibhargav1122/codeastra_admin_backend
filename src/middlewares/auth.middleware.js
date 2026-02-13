@@ -176,9 +176,47 @@ async function checkAuth(req, res, next) {
   }
 }
 
+function GoogleMfaSignIn(req, res, next) {
+  if (!req.body || req.body == null || Object.keys(req.body).length === 0) {
+    ErrorResponse.message = "Something went wrong while proceeding ahead";
+    ErrorResponse.error = new AppError(
+      ["Request body not found in the incoming request"],
+      StatusCodes.BAD_REQUEST
+    );
+    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+  }
+  if (!req.body.email) {
+    ErrorResponse.message = "Something went wrong while proceeding ahead";
+    ErrorResponse.error = new AppError(
+      ["Email not found in the incoming request"],
+      StatusCodes.BAD_REQUEST
+    );
+    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+  }
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(req.body.email)) {
+    ErrorResponse.message = "Something went wrong while proceeding ahead";
+    ErrorResponse.error = new AppError(
+      ["Invalid email please provide valid email"],
+      StatusCodes.BAD_REQUEST
+    );
+    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+  }
+  if (!req.body.token) {
+    ErrorResponse.message = "Something went wrong while proceeding ahead";
+    ErrorResponse.error = new AppError(
+      ["Token not found in the incoming request"],
+      StatusCodes.BAD_REQUEST
+    );
+    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+  }
+  next();
+}
+
 module.exports = {
    validateSignInRequest,
   validateSignInVerify,
    validateForgotPassword,
-   checkAuth
+   checkAuth,
+   GoogleMfaSignIn
 };

@@ -3,7 +3,7 @@ const { AdminRepository } = require("../repositories");
 const AppError = require("../utils/errors/app-error");
 const { Utility, Auth } = require("../utils/common");
 const bcrypt = require("bcrypt");
-const { EmailConfig, RedisConfig } = require("../config");
+const { EmailConfig, RedisConfig, FirebaseConfig } = require("../config");
 const serverConfig = require("../config/server-config");
 
 const AdminRepositories = new AdminRepository();
@@ -259,11 +259,62 @@ async function isAuthenticated(token) {
   }
 }
 
+async function GoogleMfaSignIn(params) {
+  try {
+    const user = await AdminRepositories.getByEmailForSignIn(params.email);
+    if (!user) {
+      throw new AppError(
+        ["Email is not associated with any account"],
+        StatusCodes.NOT_FOUND
+      );
+    }
+
+     await FirebaseConfig.auth().verifyIdToken(
+      params.token
+    );
+    const jwt = await Auth.createToken(params.email);
+     await AdminRepositories.updateAdminToken(params.email, jwt);
+    return jwt;
+  } catch (error) {
+    console.log(error);
+    if (
+      error.code === "auth/argument-error" ||
+      error.code === "auth/id-token-expired" ||
+      error.code === "auth/id-token-revoked"
+    ) {
+      throw new AppError(
+        ["Invalid or expired token"],
+        StatusCodes.UNAUTHORIZED
+      );
+    }
+    if (
+      error.name == "SequelizeValidationError" ||
+      error.name == "SequelizeUniqueConstraintError"
+    ) {
+      let explanation = [];
+      error.errors.forEach((err) => {
+        explanation.push(err.message);
+      });
+      throw new AppError(explanation, StatusCodes.BAD_REQUEST);
+    }
+
+    if (error.explanation && error.statusCode) {
+      throw new AppError(error.explanation, error.statusCode);
+    } else {
+      throw new AppError(
+        ["Something went wrong while signing in"],
+        StatusCodes.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+}
+
 module.exports = {
 
   SignInRequest,
   SignInVerify,
   resetPassword,
   SignOut,
-  isAuthenticated
+  isAuthenticated,
+  GoogleMfaSignIn
 };

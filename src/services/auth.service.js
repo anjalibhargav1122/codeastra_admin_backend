@@ -192,6 +192,44 @@ async function resetPassword(data) {
     }
   }
 }
+async function changePassword(data) {
+  try {
+
+
+    const Admin = await AdminRepositories.getAdminByEmail(data.email);
+    const isMatch = await bcrypt.compare(data.oldPassword, Admin.password);
+    if (!isMatch) {
+      throw new AppError(
+        ["Current password incorrect"],
+        StatusCodes.UNAUTHORIZED
+      );
+    }
+    const hashPassword = await bcrypt.hash(data.newPassword, +serverConfig.Bcrypt.SALT_ROUNDS);
+
+    data.newPassword = hashPassword;
+    return await AdminRepositories.update(Admin.id, { password: data.newPassword });
+  } catch (error) {
+    console.log(error);
+    if (
+      error.name == "SequelizeValidationError" ||
+      error.name == "SequelizeUniqueConstraintError"
+    ) {
+      let explanation = [];
+      error.errors.forEach((err) => {
+        explanation.push(err.message);
+      });
+      throw new AppError(explanation, StatusCodes.BAD_REQUEST);
+    }
+    if (error.explanation && error.statusCode) {
+      throw new AppError(error.explanation, error.statusCode);
+    } else {
+      throw new AppError(
+        ["Something went wrong while fetching profile request"],
+        StatusCodes.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+}
 
 
 async function SignOut(email) {
@@ -269,11 +307,11 @@ async function GoogleMfaSignIn(params) {
       );
     }
 
-     await FirebaseConfig.auth().verifyIdToken(
+    await FirebaseConfig.auth().verifyIdToken(
       params.token
     );
     const jwt = await Auth.createToken(params.email);
-     await AdminRepositories.updateAdminToken(params.email, jwt);
+    await AdminRepositories.updateAdminToken(params.email, jwt);
     return jwt;
   } catch (error) {
     console.log(error);
@@ -316,5 +354,6 @@ module.exports = {
   resetPassword,
   SignOut,
   isAuthenticated,
-  GoogleMfaSignIn
+  GoogleMfaSignIn,
+  changePassword
 };

@@ -10,8 +10,8 @@ module.exports = {
         SALT_ROUNDS: process.env.SALT_ROUNDS
     },
     JWT: {
-        SECRET: process.env.SECRET,
-        EXPIRY: process.env.EXPIRY
+        SECRET: process.env.JWT_SECRET,
+        EXPIRY: process.env.JWT_EXPIRY
     },
     Redis: {
         HOST: process.env.HOST,

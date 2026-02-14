@@ -1,38 +1,53 @@
 const { StatusCodes } = require("http-status-codes");
 const { AdminRepository } = require("../repositories");
 const AppError = require("../utils/errors/app-error");
-const { Utility, Auth } = require("../utils/common");
+const { Auth } = require("../utils/common");
 const bcrypt = require("bcrypt");
-const { EmailConfig, RedisConfig, FirebaseConfig } = require("../config");
+const { RedisConfig, FirebaseConfig, Mailer } = require("../config");
 const serverConfig = require("../config/server-config");
 
-const AdminRepositories = new AdminRepository();
+const adminRepository = new AdminRepository();
 
-
-
-async function SignInRequest(params) {
+async function signInRequest(data) {
   try {
-    const response = await AdminRepositories.getAdminByEmail(params.email);
+    const admin = await adminRepository.getAdminByEmail(data.email);
+
+    if (!admin) {
+      throw new AppError("Invalid Credentials", StatusCodes.BAD_REQUEST);
+    }
+
     const passwordMatch = await Auth.checkPassword(
-      params.password,
-      response.password
+      data.password,
+      admin.password,
     );
 
     if (!passwordMatch) {
-      throw new AppError(["Invalid Credentials"], StatusCodes.BAD_REQUEST);
+      throw new AppError("Invalid Credentials", StatusCodes.BAD_REQUEST);
     }
-    const orderId =
-      Utility.generateUniqueId(2) +
-      Utility.generateUniqueId(4) +
-      Utility.generateUniqueId(2);
+    const email = admin.email;
+    const cooldownKey = `otp-cooldown:${email}`;
 
-    const otp = Utility.generateNumericOtp(6);
+    // Check for existing cooldown
+    const cooldownExists = await RedisConfig.get(cooldownKey);
 
-    const htmlContent = `<html>
+    if (cooldownExists) {
+      throw new AppError(
+        "Please wait 2 minutes before requesting a new OTP.",
+        StatusCodes.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const otp = await Auth.generateOTP();
+    const uuid = await Auth.generateUUID();
+    const type = admin.type;
+
+    try {
+      // Email content
+      const html = `<html>
         <body>
         <div style="font-family: Arial, sans-serif; line-height: 1.6;">
-              <h2 style="color: #333;">OTP Verification</h2>
-              <p>Dear Admin,</p>
+              <h2 style="color: #333;">Codeastra OTP Verification</h2>
+              <p>Dear User,</p>
               <p>Your One-Time Password (OTP) for verification is:</p>
               <p style="font-size: 24px; font-weight: bold; color: #2c3e50;">${otp}</p>
               <p>Please enter this OTP to proceed with your verification.</p>
@@ -41,35 +56,35 @@ async function SignInRequest(params) {
         </body>
       </html>`;
 
-    EmailConfig.sendEmail({
-      to: params.email,
-      subject: "OTP for Email Verification",
-      htmlContent: htmlContent,
-    });
+      // Send email
+      await Mailer.sendEmail({
+        to: admin.email,
+        subject: "OTP Verification",
+        content: html,
+      });
 
-    const setDataToRedis = await RedisConfig.set(
-      `signin:request_${params.email}`,
-      JSON.stringify({
-        orderId,
-        otp,
-        resend: 0,
-        otpExpiresAt: Date.now() + 2 * 60 * 1000,
-      }), // 2 minutes
+      // Set cooldown for 2 minutes
+      await RedisConfig.set(cooldownKey, "true", "EX", 120);
+    } catch (error) {
+      throw new AppError(
+        "Something went wrong while sending otp",
+        StatusCodes.INTERNAL_SERVER_ERROR,
+      );
+    }
+
+    // Save in Redis (2 min expiry)
+    await RedisConfig.set(
+      `${uuid}-signin`,
+      JSON.stringify({ uuid, otp, email, type }),
       "EX",
-      600, // 10 minutes in seconds
-      "NX"
+      120,
     );
 
-    if (setDataToRedis === null) {
-      throw new AppError(
-        ["Signin request already exists"],
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
-    return orderId;
+    return {
+      uuid,
+      sessionEndTime: new Date(Date.now() + 2 * 60 * 1000).toISOString(),
+    };
   } catch (error) {
-    console.log(error);
     if (
       error.name == "SequelizeValidationError" ||
       error.name == "SequelizeUniqueConstraintError"
@@ -80,96 +95,70 @@ async function SignInRequest(params) {
       });
       throw new AppError(explanation, StatusCodes.BAD_REQUEST);
     }
-
     if (error.explanation && error.statusCode) {
       throw new AppError(error.explanation, error.statusCode);
     } else {
       throw new AppError(
-        ["Something went wrong while signing in"],
-        StatusCodes.INTERNAL_SERVER_ERROR
+        "Something went wrong during sign-in request",
+        StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
   }
 }
 
-async function SignInVerify(params) {
+async function signInVerify(data) {
   try {
-    const redisSignInData = await RedisConfig.get(
-      `signin:request_${params.email}`
-    );
+    const redis = await RedisConfig.get(`${data.uuid}-signin`);
 
-    if (!redisSignInData) {
-      throw new AppError(
-        [
-          "No signin request found for the corresponding email, please initiate a new signin request",
-        ],
-        StatusCodes.BAD_REQUEST
-      );
-    }
-    const parsedData = JSON.parse(redisSignInData);
-    if (parsedData.orderId != params.order_id) {
-      throw new AppError(
-        [
-          "No signin request found for the corresponding order, please initiate a new signin request",
-        ],
-        StatusCodes.BAD_REQUEST
-      );
+    if (!redis) {
+      throw new AppError("Invalid or expired otp", StatusCodes.UNAUTHORIZED);
     }
 
-    if (parsedData.otpExpiresAt < Date.now()) {
-      throw new AppError(
-        ["Verification code has expired, please initiate a new signup request"],
-        StatusCodes.BAD_REQUEST
-      );
-    }
+    const redisData = JSON.parse(redis);
 
-    if (parsedData.otp != params.verification_code) {
-      throw new AppError(
-        ["Invalid OTP, please try again"],
-        StatusCodes.BAD_REQUEST
-      );
-    }
+    if (redisData.uuid == data.uuid && redisData.otp == data.otp) {
+      const jwt = await Auth.createToken(redisData.email, redisData.type);
 
-    const jwt = await Auth.createToken(params.email);
-    await AdminRepositories.updateAdminToken(params.email, jwt);
-    await RedisConfig.del(`signin:request_${params.email}`);
-    return jwt;
+      const admin = await adminRepository.getAdminByEmail(redisData.email);
+
+      const { type } = admin;
+
+      // const access = await adminRepository.getAccess(redisData.email);
+
+      // const updateToken = await adminRepository.updateAdminToken(
+      //   redisData.email,
+      //   jwt,
+      // );
+      await RedisConfig.del(`${data.uuid}-signin`);
+      // return { jwt, type, access };
+      return { jwt, type };
+    } else {
+      throw new AppError("Invalid or expired otp", StatusCodes.UNAUTHORIZED);
+    }
   } catch (error) {
-    console.log(error);
-    if (
-      error.name == "SequelizeValidationError" ||
-      error.name == "SequelizeUniqueConstraintError"
-    ) {
-      let explanation = [];
-      error.errors.forEach((err) => {
-        explanation.push(err.message);
-      });
-      throw new AppError(explanation, StatusCodes.BAD_REQUEST);
-    }
     if (error.explanation && error.statusCode) {
       throw new AppError(error.explanation, error.statusCode);
     } else {
       throw new AppError(
-        ["Something went wrong while verifying signin request"],
-        StatusCodes.INTERNAL_SERVER_ERROR
+        "Something went wrong while verifying, please try after sometime",
+        StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
   }
 }
-
-
-
-
 
 async function resetPassword(data) {
   try {
-
-
-    const Admin = await AdminRepositories.getAdminByEmail(data.email);
-    const hashPassword = await bcrypt.hash(data.password, +serverConfig.Bcrypt.SALT_ROUNDS);
+    const Admin = await adminRepository.getAdminByEmail(data.email);
+    const hashPassword = await bcrypt.hash(
+      data.password,
+      +serverConfig.Bcrypt.SALT_ROUNDS,
+    );
 
     data.password = hashPassword;
-    return await AdminRepositories.update(Admin.id, { password: data.password });
+    return await adminRepository.update(Admin.id, {
+      password: data.password,
+    });
   } catch (error) {
     console.log(error);
     if (
@@ -187,27 +176,31 @@ async function resetPassword(data) {
     } else {
       throw new AppError(
         ["Something went wrong while fetching profile request"],
-        StatusCodes.INTERNAL_SERVER_ERROR
+        StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
   }
 }
+
 async function changePassword(data) {
   try {
-
-
-    const Admin = await AdminRepositories.getAdminByEmail(data.email);
+    const Admin = await adminRepository.getAdminByEmail(data.email);
     const isMatch = await bcrypt.compare(data.oldPassword, Admin.password);
     if (!isMatch) {
       throw new AppError(
         ["Current password incorrect"],
-        StatusCodes.UNAUTHORIZED
+        StatusCodes.UNAUTHORIZED,
       );
     }
-    const hashPassword = await bcrypt.hash(data.newPassword, +serverConfig.Bcrypt.SALT_ROUNDS);
+    const hashPassword = await bcrypt.hash(
+      data.newPassword,
+      +serverConfig.Bcrypt.SALT_ROUNDS,
+    );
 
     data.newPassword = hashPassword;
-    return await AdminRepositories.update(Admin.id, { password: data.newPassword });
+    return await adminRepository.update(Admin.id, {
+      password: data.newPassword,
+    });
   } catch (error) {
     console.log(error);
     if (
@@ -225,16 +218,15 @@ async function changePassword(data) {
     } else {
       throw new AppError(
         ["Something went wrong while fetching profile request"],
-        StatusCodes.INTERNAL_SERVER_ERROR
+        StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
   }
 }
 
-
-async function SignOut(email) {
+async function signOut(email) {
   try {
-    const response = await AdminRepositories.updateAdminToken(email, null);
+    const response = await adminRepository.updateAdminToken(email, null);
     return response;
   } catch (error) {
     console.log(error);
@@ -254,7 +246,7 @@ async function SignOut(email) {
     ) {
       throw new AppError(
         ["Invalid value for enum field"],
-        StatusCodes.BAD_REQUEST
+        StatusCodes.BAD_REQUEST,
       );
     }
 
@@ -263,7 +255,7 @@ async function SignOut(email) {
     } else {
       throw new AppError(
         ["Something went wrong while signout"],
-        StatusCodes.INTERNAL_SERVER_ERROR
+        StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
   }
@@ -272,7 +264,7 @@ async function SignOut(email) {
 async function isAuthenticated(token) {
   try {
     const response = await Auth.verifyToken(token);
-    const user = await AdminRepositories.getAdminByEmail(response.email);
+    const user = await adminRepository.getAdminByEmail(response.email);
     if (user.token !== token) {
       throw new AppError(["Invalid JWT token"], StatusCodes.FORBIDDEN);
     }
@@ -291,27 +283,25 @@ async function isAuthenticated(token) {
     } else {
       throw new AppError(
         ["Something went wrong while proceeding ahead"],
-        StatusCodes.INTERNAL_SERVER_ERROR
+        StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
   }
 }
 
-async function GoogleMfaSignIn(params) {
+async function googleMfaSignIn(params) {
   try {
-    const user = await AdminRepositories.getByEmailForSignIn(params.email);
+    const user = await adminRepository.getByEmailForSignIn(params.email);
     if (!user) {
       throw new AppError(
         ["Email is not associated with any account"],
-        StatusCodes.NOT_FOUND
+        StatusCodes.NOT_FOUND,
       );
     }
 
-    await FirebaseConfig.auth().verifyIdToken(
-      params.token
-    );
+    await FirebaseConfig.auth().verifyIdToken(params.token);
     const jwt = await Auth.createToken(params.email);
-    await AdminRepositories.updateAdminToken(params.email, jwt);
+    await adminRepository.updateAdminToken(params.email, jwt);
     return jwt;
   } catch (error) {
     console.log(error);
@@ -322,7 +312,7 @@ async function GoogleMfaSignIn(params) {
     ) {
       throw new AppError(
         ["Invalid or expired token"],
-        StatusCodes.UNAUTHORIZED
+        StatusCodes.UNAUTHORIZED,
       );
     }
     if (
@@ -341,19 +331,18 @@ async function GoogleMfaSignIn(params) {
     } else {
       throw new AppError(
         ["Something went wrong while signing in"],
-        StatusCodes.INTERNAL_SERVER_ERROR
+        StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
   }
 }
 
 module.exports = {
-
-  SignInRequest,
-  SignInVerify,
+  signInRequest,
+  signInVerify,
   resetPassword,
-  SignOut,
+  signOut,
   isAuthenticated,
-  GoogleMfaSignIn,
-  changePassword
+  googleMfaSignIn,
+  changePassword,
 };

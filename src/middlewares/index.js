@@ -1,3 +1,3 @@
 module.exports = {
-    AuthMiddleware: require("./auth.middleware")
+    AdminMiddleware: require("./admin.middleware")
 }

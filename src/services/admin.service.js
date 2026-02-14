@@ -41,7 +41,7 @@ async function signInRequest(data) {
     const uuid = await Auth.generateUUID();
     const type = admin.type;
 
-    // Save in Redis (2 min expiry) 
+    // Save in Redis (2 min expiry)
     // need to correct this key is incorrect
     await RedisConfig.set(
       `${uuid}-signin`,
@@ -69,7 +69,7 @@ async function signInRequest(data) {
       await Mailer.sendEmail({
         to: admin.email,
         subject: "OTP Verification",
-        html,
+        content: html,
       });
 
       // Set cooldown for 2 minutes

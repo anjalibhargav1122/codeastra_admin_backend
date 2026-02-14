@@ -12,6 +12,8 @@ async function signInRequest(req, res) {
     SuccessResponse.data = response;
     return res.status(StatusCodes.OK).json(SuccessResponse);
   } catch (error) {
+    console.log(error, "controller");
+    
     ErrorResponse.error = error;
     return res.status(error.statusCode).json(ErrorResponse);
   }

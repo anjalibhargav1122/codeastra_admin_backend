@@ -85,6 +85,7 @@ async function signInRequest(data) {
       sessionEndTime: new Date(Date.now() + 2 * 60 * 1000).toISOString(),
     };
   } catch (error) {
+     console.log(error, "service");
     if (
       error.name == "SequelizeValidationError" ||
       error.name == "SequelizeUniqueConstraintError"

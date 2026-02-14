@@ -22,7 +22,7 @@ router.post(
   AdminController.resetPassword,
 );
 
-router.post("/password/verify",)
+// router.post("/password/verify",)
 
 router.patch(
   "/change-password",

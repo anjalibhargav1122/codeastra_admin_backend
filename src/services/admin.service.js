@@ -243,18 +243,18 @@ async function resetPassword(data) {
 }
 
 async function resetPasswordVerify(data) {
-  //data -> uuid, otp, newPassword
+  // //data -> uuid, otp, newPassword
 
-  // i will match these with the redis stored things then take the new password & update the existing password with new one
-  const { newPassword, uuid, otp } = data;
+  // // i will match these with the redis stored things then take the new password & update the existing password with new one
+  // const { newPassword, uuid, otp } = data;
 
-  const redisData = JSON.parse(RedisConfig.get(`${uuid}-reset-password`));
+  // const redisData = JSON.parse(RedisConfig.get(`${uuid}-reset-password`));
 
-  if (uuid === redisData.uuid && otp === redisData.otp) {
-    const admin = await adminRepository.getAdminByEmail(redisData.email);
+  // if (uuid === redisData.uuid && otp === redisData.otp) {
+  //   const admin = await adminRepository.getAdminByEmail(redisData.email);
 
-    await adminRepository.update()
-  }
+  //   await adminRepository.update()
+  // }
 }
 
 async function changePassword(data) {

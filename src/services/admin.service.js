@@ -149,16 +149,76 @@ async function signInVerify(data) {
 
 async function resetPassword(data) {
   try {
-    const Admin = await adminRepository.getAdminByEmail(data.email);
-    const hashPassword = await bcrypt.hash(
-      data.password,
-      +serverConfig.Bcrypt.SALT_ROUNDS,
+    const admin = await adminRepository.getAdminByEmail(data.email);
+
+    if (!admin) {
+      throw new AppError(
+        "No admin is present with the given credentials",
+        StatusCodes.NOT_FOUND,
+      );
+    }
+
+    const email = admin.email;
+    const cooldownKey = `otp-cooldown:${email}`;
+
+    // check for existing cooldown
+    const cooldownExists = await RedisConfig.get(cooldownKey);
+
+    if (cooldownExists) {
+      throw new AppError(
+        "Please wait for 2 minutes before requesting a new OTP.",
+        StatusCodes.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const otp = await Auth.generateOTP();
+    const uuid = await Auth.generateUUID();
+
+    console.log("OPT & uuid--> ", otp, uuid);
+
+    try {
+      // Email content
+      const html = `<html>
+        <body>
+        <div style="font-family: Arial, sans-serif; line-height: 1.6;">
+              <h2 style="color: #333;">Codeastra OTP Verification</h2>
+              <p>Dear User,</p>
+              <p>Your One-Time Password (OTP) for updating your password is:</p>
+              <p style="font-size: 24px; font-weight: bold; color: #2c3e50;">${otp}</p>
+              <p>Please enter this OTP to proceed with your verification.</p>
+              <p>Thank you!</p>
+          </div>
+        </body>
+      </html>`;
+
+      // Send email
+      await Mailer.sendEmail({
+        to: admin.email,
+        subject: "OTP Verification",
+        content: html,
+      });
+
+      // Set cooldown for 2 minutes for new otp
+      await RedisConfig.set(cooldownKey, "true", "EX", 120);
+    } catch (error) {
+      throw new AppError(
+        "Something went wrong while sending OTP.",
+        StatusCodes.INTERNAL_SERVER_ERROR,
+      );
+    }
+
+    // Save the OTP in redis for further verification
+    await RedisConfig.set(
+      `${uuid}-reset-password`,
+      JSON.stringify({ uuid, otp, email }),
+      "EX",
+      120,
     );
 
-    data.password = hashPassword;
-    return await adminRepository.update(Admin.id, {
-      password: data.password,
-    });
+    return {
+      uuid,
+      sessionEndTime: new Date(Date.now() + 2 * 60 * 1000).toISOString(),
+    };
   } catch (error) {
     console.log(error);
     if (
@@ -175,10 +235,25 @@ async function resetPassword(data) {
       throw new AppError(error.explanation, error.statusCode);
     } else {
       throw new AppError(
-        ["Something went wrong while fetching profile request"],
+        ["Something went wrong during reset password"],
         StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
+  }
+}
+
+async function resetPasswordVerify(data) {
+  //data -> uuid, otp, newPassword
+
+  // i will match these with the redis stored things then take the new password & update the existing password with new one
+  const { newPassword, uuid, otp } = data;
+
+  const redisData = JSON.parse(RedisConfig.get(`${uuid}-reset-password`));
+
+  if (uuid === redisData.uuid && otp === redisData.otp) {
+    const admin = await adminRepository.getAdminByEmail(redisData.email);
+
+    await adminRepository.update()
   }
 }
 
@@ -345,4 +420,5 @@ module.exports = {
   isAuthenticated,
   googleMfaSignIn,
   changePassword,
+  resetPasswordVerify,
 };

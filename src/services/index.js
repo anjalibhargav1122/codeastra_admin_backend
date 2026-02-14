@@ -1,3 +1,3 @@
 module.exports = {
-  AuthService: require("./admin.service")
+  AdminService: require("./admin.service")
 };

@@ -40,59 +40,25 @@ function validateSignInRequest(req, res, next) {
   next();
 }
 
-function validateSignInVerify(req, res, next) {
-  if (!req.body || req.body == null || Object.keys(req.body).length === 0) {
-    ErrorResponse.message = "Something went wrong while proceeding ahead";
+function validateSignInVerification(req, res, next) {
+  if (!req.body.uuid) {
+    ErrorResponse.message = "Something went wrong while signin";
     ErrorResponse.error = new AppError(
-      ["Request body not found in the incoming request"],
+      ["uuid not found on the incoming request"],
       StatusCodes.BAD_REQUEST,
     );
     return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
   }
-  if (!req.body.email) {
-    ErrorResponse.message = "Something went wrong while proceeding ahead";
+  if (!req.body.otp) {
+    ErrorResponse.message = "Something went wrong while signin";
     ErrorResponse.error = new AppError(
-      ["Email not found in the incoming request"],
-      StatusCodes.BAD_REQUEST,
-    );
-    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
-  }
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(req.body.email)) {
-    ErrorResponse.message = "Something went wrong while proceeding ahead";
-    ErrorResponse.error = new AppError(
-      ["Invalid email please provide valid email"],
-      StatusCodes.BAD_REQUEST,
-    );
-    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
-  }
-  if (!req.body.order_id) {
-    ErrorResponse.message = "Something went wrong while proceeding ahead";
-    ErrorResponse.error = new AppError(
-      ["Order ID not found in the incoming request"],
-      StatusCodes.BAD_REQUEST,
-    );
-    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
-  }
-  if (!req.body.verification_code) {
-    ErrorResponse.message = "Something went wrong while proceeding ahead";
-    ErrorResponse.error = new AppError(
-      ["Verification code not found in the incoming request"],
-      StatusCodes.BAD_REQUEST,
-    );
-    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
-  }
-  if (req.body.verification_code.length != 6) {
-    ErrorResponse.message = "Something went wrong while proceeding ahead";
-    ErrorResponse.error = new AppError(
-      ["Invalid verification code"],
+      ["otp not found on the incoming request"],
       StatusCodes.BAD_REQUEST,
     );
     return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
   }
   next();
 }
-
 function validateResetPassword(req, res, next) {
   if (!req.body || req.body == null || Object.keys(req.body).length === 0) {
     ErrorResponse.message = "Something went wrong while proceeding ahead";
@@ -261,7 +227,7 @@ function validateForgotPassword(req, res, next) {
 
 module.exports = {
   validateSignInRequest,
-  validateSignInVerify,
+  validateSignInVerification,
   validateResetPassword,
   checkAuth,
   googleMfaSignIn,

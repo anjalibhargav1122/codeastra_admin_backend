@@ -1,10 +1,10 @@
 const { StatusCodes } = require("http-status-codes");
-const { AuthService } = require("../services");
+const { AdminService } = require("../services");
 const { SuccessResponse, ErrorResponse } = require("../utils/common");
 
 async function signInRequest(req, res) {
   try {
-    const response = await AuthService.signInRequest({
+    const response = await AdminService.signInRequest({
       email: req.body.email,
       password: req.body.password,
     });
@@ -19,16 +19,14 @@ async function signInRequest(req, res) {
 
 async function signInVerify(req, res) {
   try {
-    const response = await AuthService.signInVerify({
-      email: req.body.email,
-      order_id: req.body.order_id,
-      verification_code: req.body.verification_code,
+    const response = await AdminService.signInVerify({
+      uuid: req.body.uuid,
+      otp: req.body.otp,
     });
-    SuccessResponse.message = "Successfully completed the request";
+    SuccessResponse.message = "Verify Successfully";
     SuccessResponse.data = response;
     return res.status(StatusCodes.OK).json(SuccessResponse);
   } catch (error) {
-    ErrorResponse.message = "Something went wrong while verifying signin";
     ErrorResponse.error = error;
     return res.status(error.statusCode).json(ErrorResponse);
   }

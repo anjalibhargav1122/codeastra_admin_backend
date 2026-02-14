@@ -12,7 +12,7 @@ router.post(
 
 router.post(
   "/verify-code",
-  AdminMiddleware.validateSignInVerify,
+  AdminMiddleware.validateSignInVerification,
   AdminController.signInVerify,
 );
 

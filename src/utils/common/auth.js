@@ -2,7 +2,6 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const util = require("util");
 const { ServerConfig } = require("../../config");
-const serverConfig = require("../../config/server-config");
 const signAsync = util.promisify(jwt.sign);
 const { v4: uuidv4 } = require("uuid");
 
@@ -33,10 +32,10 @@ async function generateUUID() {
 
 async function createToken(email, type) {
   try {
-    // const payload = typeof input === "object" ? input : { email: input };
+    console.log(ServerConfig.JWT.SECRET);
     const payload = { email, type };
-    const token = await signAsync(payload, ServerConfig.JWT_SECRET, {
-      expiresIn: ServerConfig.JWT_EXPIRY,
+    const token = await signAsync(payload, ServerConfig.JWT.SECRET, {
+      expiresIn: ServerConfig.JWT.EXPIRY,
     });
     return token;
   } catch (error) {
@@ -46,7 +45,7 @@ async function createToken(email, type) {
 
 async function verifyToken(token) {
   try {
-    const data = jwt.verify(token, ServerConfig.JWT_SECRET);
+    const data = jwt.verify(token, ServerConfig.JWT.SECRET);
     return data;
   } catch (error) {
     throw error;

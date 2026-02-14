@@ -41,15 +41,6 @@ async function signInRequest(data) {
     const uuid = await Auth.generateUUID();
     const type = admin.type;
 
-    // Save in Redis (2 min expiry)
-    // need to correct this key is incorrect
-    await RedisConfig.set(
-      `${uuid}-signin`,
-      JSON.stringify({ uuid, otp, email, type }),
-      "EX",
-      120,
-    );
-
     try {
       // Email content
       const html = `<html>
@@ -81,6 +72,14 @@ async function signInRequest(data) {
       );
     }
 
+    // Save in Redis (2 min expiry)
+    await RedisConfig.set(
+      `${uuid}-signin`,
+      JSON.stringify({ uuid, otp, email, type }),
+      "EX",
+      120,
+    );
+
     return {
       uuid,
       sessionEndTime: new Date(Date.now() + 2 * 60 * 1000).toISOString(),
@@ -107,65 +106,41 @@ async function signInRequest(data) {
   }
 }
 
-async function signInVerify(params) {
+async function signInVerify(data) {
   try {
-    const redisSignInData = await RedisConfig.get(
-      `signin:request_${params.email}`,
-    );
+    const redis = await RedisConfig.get(`${data.uuid}-signin`);
 
-    if (!redisSignInData) {
-      throw new AppError(
-        [
-          "No signin request found for the corresponding email, please initiate a new signin request",
-        ],
-        StatusCodes.BAD_REQUEST,
-      );
-    }
-    const parsedData = JSON.parse(redisSignInData);
-    if (parsedData.orderId != params.order_id) {
-      throw new AppError(
-        [
-          "No signin request found for the corresponding order, please initiate a new signin request",
-        ],
-        StatusCodes.BAD_REQUEST,
-      );
+    if (!redis) {
+      throw new AppError("Invalid or expired otp", StatusCodes.UNAUTHORIZED);
     }
 
-    if (parsedData.otpExpiresAt < Date.now()) {
-      throw new AppError(
-        ["Verification code has expired, please initiate a new signup request"],
-        StatusCodes.BAD_REQUEST,
-      );
-    }
+    const redisData = JSON.parse(redis);
 
-    if (parsedData.otp != params.verification_code) {
-      throw new AppError(
-        ["Invalid OTP, please try again"],
-        StatusCodes.BAD_REQUEST,
-      );
-    }
+    if (redisData.uuid == data.uuid && redisData.otp == data.otp) {
+      const jwt = await Auth.createToken(redisData.email, redisData.type);
 
-    const jwt = await Auth.createToken(params.email);
-    await adminRepository.updateAdminToken(params.email, jwt);
-    await RedisConfig.del(`signin:request_${params.email}`);
-    return jwt;
+      const admin = await adminRepository.getAdminByEmail(redisData.email);
+
+      const { type } = admin;
+
+      // const access = await adminRepository.getAccess(redisData.email);
+
+      // const updateToken = await adminRepository.updateAdminToken(
+      //   redisData.email,
+      //   jwt,
+      // );
+      await RedisConfig.del(`${data.uuid}-signin`);
+      // return { jwt, type, access };
+      return { jwt, type };
+    } else {
+      throw new AppError("Invalid or expired otp", StatusCodes.UNAUTHORIZED);
+    }
   } catch (error) {
-    console.log(error);
-    if (
-      error.name == "SequelizeValidationError" ||
-      error.name == "SequelizeUniqueConstraintError"
-    ) {
-      let explanation = [];
-      error.errors.forEach((err) => {
-        explanation.push(err.message);
-      });
-      throw new AppError(explanation, StatusCodes.BAD_REQUEST);
-    }
     if (error.explanation && error.statusCode) {
       throw new AppError(error.explanation, error.statusCode);
     } else {
       throw new AppError(
-        ["Something went wrong while verifying signin request"],
+        "Something went wrong while verifying, please try after sometime",
         StatusCodes.INTERNAL_SERVER_ERROR,
       );
     }

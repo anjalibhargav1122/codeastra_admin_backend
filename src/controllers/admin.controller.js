@@ -53,7 +53,7 @@ async function resetPassword(req, res) {
 
 async function changePassword(req, res) {
   try {
-    const response = await AuthService.changePassword({
+    const response = await AdminService.changePassword({
       oldPassword: req.body.oldPassword,
       newPassword: req.body.newPassword,
       email: req.user.email,

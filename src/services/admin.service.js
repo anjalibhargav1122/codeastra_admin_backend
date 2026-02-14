@@ -185,6 +185,8 @@ async function resetPassword(data) {
 
 async function changePassword(data) {
   try {
+
+    console.log("data is coming in the service--> ", data)
     const Admin = await adminRepository.getAdminByEmail(data.email);
     const isMatch = await bcrypt.compare(data.oldPassword, Admin.password);
     if (!isMatch) {
@@ -203,7 +205,7 @@ async function changePassword(data) {
       password: data.newPassword,
     });
   } catch (error) {
-    console.log(error);
+    console.log("error in the service: ", error);
     if (
       error.name == "SequelizeValidationError" ||
       error.name == "SequelizeUniqueConstraintError"

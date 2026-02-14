@@ -41,7 +41,8 @@ async function signInRequest(data) {
     const uuid = await Auth.generateUUID();
     const type = admin.type;
 
-    // Save in Redis (2 min expiry)
+    // Save in Redis (2 min expiry) 
+    // need to correct this key is incorrect
     await RedisConfig.set(
       `${uuid}-signin`,
       JSON.stringify({ uuid, otp, email, type }),

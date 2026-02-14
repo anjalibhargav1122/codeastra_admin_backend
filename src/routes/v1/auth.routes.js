@@ -11,16 +11,18 @@ router.post(
 );
 
 router.post(
-  "/verify-code",
+  "signin/verify",
   AdminMiddleware.validateSignInVerification,
   AdminController.signInVerify,
 );
 
-router.patch(
+router.post(
   "/reset-password",
   AdminMiddleware.validateResetPassword,
   AdminController.resetPassword,
 );
+
+// router.post("/password/verify",)
 
 router.patch(
   "/change-password",

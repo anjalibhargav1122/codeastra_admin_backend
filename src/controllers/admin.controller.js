@@ -36,8 +36,7 @@ async function signInVerify(req, res) {
 
 async function resetPassword(req, res) {
   try {
-    const response = await AuthService.resetPassword({
-      password: req.body.newPassword,
+    const response = await AdminService.resetPassword({
       email: req.body.email,
     });
 
@@ -45,7 +44,7 @@ async function resetPassword(req, res) {
     SuccessResponse.data = response;
     return res.status(StatusCodes.OK).json(SuccessResponse);
   } catch (error) {
-    ErrorResponse.message = "Something went wrong while updating password";
+    ErrorResponse.message = "Something went wrong while reset password";
     ErrorResponse.error = error;
     return res.status(error.statusCode).json(ErrorResponse);
   }

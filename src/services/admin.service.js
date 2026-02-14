@@ -174,8 +174,6 @@ async function resetPassword(data) {
     const otp = await Auth.generateOTP();
     const uuid = await Auth.generateUUID();
 
-    console.log("OPT & uuid--> ", otp, uuid);
-
     try {
       // Email content
       const html = `<html>
@@ -242,19 +240,52 @@ async function resetPassword(data) {
   }
 }
 
-async function resetPasswordVerify(data) {
-  // //data -> uuid, otp, newPassword
+async function resetPasswordVerification(data) {
+  try {
+    const { newPassword, uuid, otp } = data;
 
-  // // i will match these with the redis stored things then take the new password & update the existing password with new one
-  // const { newPassword, uuid, otp } = data;
+    const redisKey = `${uuid}-reset-password`;
+    const redisDataRaw = await RedisConfig.get(redisKey);
 
-  // const redisData = JSON.parse(RedisConfig.get(`${uuid}-reset-password`));
+    if (!redisDataRaw) {
+      throw new AppError("Invalid or expired OTP", StatusCodes.UNAUTHORIZED);
+    }
 
-  // if (uuid === redisData.uuid && otp === redisData.otp) {
-  //   const admin = await adminRepository.getAdminByEmail(redisData.email);
+    const redisData = JSON.parse(redisDataRaw);
 
-  //   await adminRepository.update()
-  // }
+    // Validate UUID and OTP
+    if (redisData.uuid !== uuid || redisData.otp !== JSON.stringify(otp)) {
+      throw new AppError("Invalid inputs", StatusCodes.UNAUTHORIZED);
+    }
+
+    // Find admin
+    const admin = await adminRepository.getAdminByEmail(redisData.email);
+    if (!admin) {
+      throw new AppError("User not found", StatusCodes.NOT_FOUND);
+    }
+
+    // Hash password (IMPORTANT)
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    // Update password
+    await adminRepository.update(admin.id, {
+      password: hashedPassword,
+    });
+
+    // Delete Redis OTP after successful reset
+    await RedisConfig.del(redisKey);
+
+    return {};
+  } catch (error) {
+    if (error.explanation && error.statusCode) {
+      throw new AppError(error.explanation, error.statusCode);
+    } else {
+      throw new AppError(
+        "Something went wrong during the reset password verificaton process",
+        StatusCodes.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
 }
 
 async function changePassword(data) {
@@ -420,5 +451,5 @@ module.exports = {
   isAuthenticated,
   googleMfaSignIn,
   changePassword,
-  resetPasswordVerify,
+  resetPasswordVerification,
 };

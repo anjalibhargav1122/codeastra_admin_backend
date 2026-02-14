@@ -11,7 +11,7 @@ router.post(
 );
 
 router.post(
-  "signin/verify",
+  "/signin/verify",
   AdminMiddleware.validateSignInVerification,
   AdminController.signInVerify,
 );
@@ -22,7 +22,11 @@ router.post(
   AdminController.resetPassword,
 );
 
-// router.post("/password/verify",)
+router.post(
+  "/password/verify",
+  AdminMiddleware.validateResetPasswordVerification,
+  AdminController.resetPasswordVerification,
+);
 
 router.patch(
   "/change-password",

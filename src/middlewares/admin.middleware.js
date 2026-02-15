@@ -214,6 +214,7 @@ function googleMfaSignIn(req, res, next) {
     );
     return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
   }
+
   if (!req.body.email) {
     ErrorResponse.message = "Something went wrong while proceeding ahead";
     ErrorResponse.error = new AppError(
@@ -223,6 +224,7 @@ function googleMfaSignIn(req, res, next) {
     return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
   }
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
   if (!emailRegex.test(req.body.email)) {
     ErrorResponse.message = "Something went wrong while proceeding ahead";
     ErrorResponse.error = new AppError(
@@ -231,6 +233,7 @@ function googleMfaSignIn(req, res, next) {
     );
     return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
   }
+  
   if (!req.body.token) {
     ErrorResponse.message = "Something went wrong while proceeding ahead";
     ErrorResponse.error = new AppError(

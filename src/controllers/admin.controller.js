@@ -100,7 +100,7 @@ async function signOut(req, res) {
 
 async function googleMfaSignIn(req, res) {
   try {
-    const response = await AuthService.googleMfaSignIn({
+    const response = await AdminService.googleMfaSignIn({
       email: req.body.email.trim(),
       token: req.body.token,
     });

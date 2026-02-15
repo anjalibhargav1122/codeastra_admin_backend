@@ -396,9 +396,10 @@ async function isAuthenticated(token) {
   }
 }
 
-async function googleMfaSignIn(params) {
+async function googleMfaSignIn(data) {
   try {
-    const user = await adminRepository.getByEmailForSignIn(params.email);
+    const user = await adminRepository.getByEmailForSignIn(data.email);
+
     if (!user) {
       throw new AppError(
         ["Email is not associated with any account"],
@@ -406,9 +407,9 @@ async function googleMfaSignIn(params) {
       );
     }
 
-    await FirebaseConfig.auth().verifyIdToken(params.token);
-    const jwt = await Auth.createToken(params.email);
-    await adminRepository.updateAdminToken(params.email, jwt);
+    await FirebaseConfig.auth().verifyIdToken(data.token);
+    const jwt = await Auth.createToken(data.email);
+    await adminRepository.updateAdminToken(data.email, jwt);
     return jwt;
   } catch (error) {
     console.log(error);

@@ -125,10 +125,8 @@ async function signInVerify(data) {
 
       // const access = await adminRepository.getAccess(redisData.email);
 
-      // const updateToken = await adminRepository.updateAdminToken(
-      //   redisData.email,
-      //   jwt,
-      // );
+      await adminRepository.updateAdminToken(redisData.email, jwt);
+
       await RedisConfig.del(`${data.uuid}-signin`);
       // return { jwt, type, access };
       return { jwt, type };
@@ -290,23 +288,27 @@ async function resetPasswordVerification(data) {
 
 async function changePassword(data) {
   try {
-    const Admin = await adminRepository.getAdminByEmail(data.email);
-    const isMatch = await bcrypt.compare(data.oldPassword, Admin.password);
+    const admin = await adminRepository.getAdminByEmail(data.email);
+
+    const isMatch = await bcrypt.compare(data.oldPassword, admin.password);
+
     if (!isMatch) {
       throw new AppError(
-        ["Current password incorrect"],
+        ["Old password you entered is incorrect"],
         StatusCodes.UNAUTHORIZED,
       );
     }
-    const hashPassword = await bcrypt.hash(
+
+    const hashedPassword = await bcrypt.hash(
       data.newPassword,
-      +serverConfig.Bcrypt.SALT_ROUNDS,
+      Number(serverConfig.Bcrypt.SALT_ROUNDS),
     );
 
-    data.newPassword = hashPassword;
-    return await adminRepository.update(Admin.id, {
-      password: data.newPassword,
+    const updtate = await adminRepository.update(admin.id, {
+      password: hashedPassword,
     });
+
+    return {};
   } catch (error) {
     console.log(error);
     if (
@@ -369,14 +371,13 @@ async function signOut(email) {
 
 async function isAuthenticated(token) {
   try {
-    const response = await Auth.verifyToken(token);
-    const user = await adminRepository.getAdminByEmail(response.email);
-    if (user.token !== token) {
+    const user = await Auth.verifyToken(token);
+    const admin = await adminRepository.getAdminByEmail(user.email);
+    if (admin.token !== token) {
       throw new AppError(["Invalid JWT token"], StatusCodes.FORBIDDEN);
     }
-    return user;
+    return admin;
   } catch (error) {
-    console.log(error);
     if (error instanceof AppError) throw error;
     if (error.name == "JsonWebTokenError") {
       throw new AppError(["Invalid JWT token"], StatusCodes.FORBIDDEN);
@@ -395,9 +396,10 @@ async function isAuthenticated(token) {
   }
 }
 
-async function googleMfaSignIn(params) {
+async function googleMfaSignIn(data) {
   try {
-    const user = await adminRepository.getByEmailForSignIn(params.email);
+    const user = await adminRepository.getByEmailForSignIn(data.email);
+
     if (!user) {
       throw new AppError(
         ["Email is not associated with any account"],
@@ -405,9 +407,9 @@ async function googleMfaSignIn(params) {
       );
     }
 
-    await FirebaseConfig.auth().verifyIdToken(params.token);
-    const jwt = await Auth.createToken(params.email);
-    await adminRepository.updateAdminToken(params.email, jwt);
+    await FirebaseConfig.auth().verifyIdToken(data.token);
+    const jwt = await Auth.createToken(data.email);
+    await adminRepository.updateAdminToken(data.email, jwt);
     return jwt;
   } catch (error) {
     console.log(error);

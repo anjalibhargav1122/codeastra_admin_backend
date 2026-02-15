@@ -68,7 +68,7 @@ async function resetPasswordVerification(req, res) {
 
 async function changePassword(req, res) {
   try {
-    const response = await AuthService.changePassword({
+    const response = await AdminService.changePassword({
       oldPassword: req.body.oldPassword,
       newPassword: req.body.newPassword,
       email: req.user.email,
@@ -86,7 +86,7 @@ async function changePassword(req, res) {
 
 async function signOut(req, res) {
   try {
-    await AuthService.signOut(req.user.email);
+    await AdminService.signOut(req.user.email);
 
     SuccessResponse.message = "Admin signed out successfully";
     SuccessResponse.data = {};
@@ -100,7 +100,7 @@ async function signOut(req, res) {
 
 async function googleMfaSignIn(req, res) {
   try {
-    const response = await AuthService.googleMfaSignIn({
+    const response = await AdminService.googleMfaSignIn({
       email: req.body.email.trim(),
       token: req.body.token,
     });

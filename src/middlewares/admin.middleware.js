@@ -1,7 +1,7 @@
 const { StatusCodes } = require("http-status-codes");
 const { ErrorResponse } = require("../utils/common");
 const AppError = require("../utils/errors/app-error");
-const { AuthService } = require("../services");
+const { AdminService } = require("../services");
 
 function validateSignInRequest(req, res, next) {
   if (!req.body || req.body == null || Object.keys(req.body).length === 0) {
@@ -129,65 +129,7 @@ function validateResetPasswordVerification(req, res, next) {
   next();
 }
 
-async function checkAuth(req, res, next) {
-  try {
-    const token = req.headers["authorization"];
-    if (!token) {
-      throw new AppError(["Missing JWT Token"], StatusCodes.FORBIDDEN);
-    }
-    const data = token.split(" ")[1];
-    const response = await AuthService.isAuthenticated(data);
-    if (response) {
-      req.user = response;
-      next();
-    } else {
-      throw new AppError(["Invalid JWT Token"], StatusCodes.FORBIDDEN);
-    }
-  } catch (error) {
-    ErrorResponse.message = "Something went wrong while proceeding ahead";
-    ErrorResponse.error = error;
-    return res.status(ErrorResponse.error.statusCode).json(ErrorResponse);
-  }
-}
-
-function googleMfaSignIn(req, res, next) {
-  if (!req.body || req.body == null || Object.keys(req.body).length === 0) {
-    ErrorResponse.message = "Something went wrong while proceeding ahead";
-    ErrorResponse.error = new AppError(
-      ["Request body not found in the incoming request"],
-      StatusCodes.BAD_REQUEST,
-    );
-    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
-  }
-  if (!req.body.email) {
-    ErrorResponse.message = "Something went wrong while proceeding ahead";
-    ErrorResponse.error = new AppError(
-      ["Email not found in the incoming request"],
-      StatusCodes.BAD_REQUEST,
-    );
-    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
-  }
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(req.body.email)) {
-    ErrorResponse.message = "Something went wrong while proceeding ahead";
-    ErrorResponse.error = new AppError(
-      ["Invalid email please provide valid email"],
-      StatusCodes.BAD_REQUEST,
-    );
-    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
-  }
-  if (!req.body.token) {
-    ErrorResponse.message = "Something went wrong while proceeding ahead";
-    ErrorResponse.error = new AppError(
-      ["Token not found in the incoming request"],
-      StatusCodes.BAD_REQUEST,
-    );
-    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
-  }
-  next();
-}
-
-function validateForgotPassword(req, res, next) {
+function validateChangePassword(req, res, next) {
   if (!req.body || req.body == null || Object.keys(req.body).length === 0) {
     ErrorResponse.message = "Something went wrong while proceeding ahead";
     ErrorResponse.error = new AppError(
@@ -238,7 +180,68 @@ function validateForgotPassword(req, res, next) {
     );
     return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
   }
+  next();
+}
 
+async function checkAuth(req, res, next) {
+  try {
+    const token = req.headers["authorization"];
+    if (!token) {
+      throw new AppError(["Missing JWT Token"], StatusCodes.FORBIDDEN);
+    }
+    const data = token.split(" ")[1];
+    const admin = await AdminService.isAuthenticated(data);
+
+    if (admin) {
+      req.user = admin;
+      next();
+    } else {
+      throw new AppError(["Invalid JWT Token"], StatusCodes.FORBIDDEN);
+    }
+  } catch (error) {
+    ErrorResponse.message = "Something went wrong while proceeding ahead";
+    ErrorResponse.error = error;
+    return res.status(ErrorResponse.error.statusCode).json(ErrorResponse);
+  }
+}
+
+function googleMfaSignIn(req, res, next) {
+  if (!req.body || req.body == null || Object.keys(req.body).length === 0) {
+    ErrorResponse.message = "Something went wrong while proceeding ahead";
+    ErrorResponse.error = new AppError(
+      ["Request body not found in the incoming request"],
+      StatusCodes.BAD_REQUEST,
+    );
+    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+  }
+
+  if (!req.body.email) {
+    ErrorResponse.message = "Something went wrong while proceeding ahead";
+    ErrorResponse.error = new AppError(
+      ["Email not found in the incoming request"],
+      StatusCodes.BAD_REQUEST,
+    );
+    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+  }
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  if (!emailRegex.test(req.body.email)) {
+    ErrorResponse.message = "Something went wrong while proceeding ahead";
+    ErrorResponse.error = new AppError(
+      ["Invalid email please provide valid email"],
+      StatusCodes.BAD_REQUEST,
+    );
+    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+  }
+  
+  if (!req.body.token) {
+    ErrorResponse.message = "Something went wrong while proceeding ahead";
+    ErrorResponse.error = new AppError(
+      ["Token not found in the incoming request"],
+      StatusCodes.BAD_REQUEST,
+    );
+    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+  }
   next();
 }
 
@@ -249,5 +252,5 @@ module.exports = {
   validateResetPassword,
   checkAuth,
   googleMfaSignIn,
-  validateForgotPassword,
+  validateChangePassword,
 };

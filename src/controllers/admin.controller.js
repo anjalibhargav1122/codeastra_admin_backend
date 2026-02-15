@@ -86,7 +86,7 @@ async function changePassword(req, res) {
 
 async function signOut(req, res) {
   try {
-    await AuthService.signOut(req.user.email);
+    await AdminService.signOut(req.user.email);
 
     SuccessResponse.message = "Admin signed out successfully";
     SuccessResponse.data = {};

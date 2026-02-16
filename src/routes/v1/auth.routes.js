@@ -11,7 +11,7 @@ router.post(
 );
 
 router.post(
-  "signin/verify",
+  "/signin/verify",
   AdminMiddleware.validateSignInVerification,
   AdminController.signInVerify,
 );

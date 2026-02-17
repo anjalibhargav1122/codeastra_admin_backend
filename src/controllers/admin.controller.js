@@ -50,6 +50,24 @@ async function resetPassword(req, res) {
   }
 }
 
+async function resetPasswordVerification(req, res) {
+  try {
+    const response = await AdminService.resetPasswordVerification({
+      newPassword: req.body.newPassword,
+      uuid: req.body.uuid,
+      otp: req.body.otp,
+    });
+
+    SuccessResponse.message = "Successfully completed the request";
+    SuccessResponse.data = response;
+    return res.json(SuccessResponse)
+  } catch (error) {
+    ErrorResponse.message = "Something went wrong while otp verification";
+    ErrorResponse.error = error;
+    return res.status(error.statusCode).json(ErrorResponse);
+  }
+}
+
 async function changePassword(req, res) {
   try {
     const response = await AdminService.changePassword({
@@ -70,7 +88,7 @@ async function changePassword(req, res) {
 
 async function signOut(req, res) {
   try {
-    await AuthService.signOut(req.user.email);
+    await AdminService.signOut(req.user.email);
 
     SuccessResponse.message = "Admin signed out successfully";
     SuccessResponse.data = {};
@@ -84,7 +102,7 @@ async function signOut(req, res) {
 
 async function googleMfaSignIn(req, res) {
   try {
-    const response = await AuthService.googleMfaSignIn({
+    const response = await AdminService.googleMfaSignIn({
       email: req.body.email.trim(),
       token: req.body.token,
     });
@@ -105,4 +123,5 @@ module.exports = {
   signOut,
   googleMfaSignIn,
   changePassword,
+  resetPasswordVerification
 };

@@ -1,6 +1,7 @@
 const express = require("express");
 const { AdminController } = require("../../controllers");
 const { AdminMiddleware } = require("../../middlewares");
+const { validateChangePassword } = require("../../middlewares/admin.middleware");
 
 const router = express.Router();
 
@@ -22,12 +23,16 @@ router.post(
   AdminController.resetPassword,
 );
 
-// router.post("/password/verify",)
+router.post(
+  "/password/verify",
+  AdminMiddleware.validateResetPasswordVerification,
+  AdminController.resetPasswordVerification,
+);
 
 router.patch(
   "/change-password",
   AdminMiddleware.checkAuth,
-  AdminMiddleware.validateForgotPassword,
+  AdminMiddleware.validateChangePassword,
   AdminController.changePassword,
 );
 

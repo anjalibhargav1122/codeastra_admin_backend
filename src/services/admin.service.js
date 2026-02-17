@@ -126,10 +126,8 @@ async function signInVerify(data) {
 
       // const access = await adminRepository.getAccess(redisData.email);
 
-      // const updateToken = await adminRepository.updateAdminToken(
-      //   redisData.email,
-      //   jwt,
-      // );
+      await adminRepository.updateAdminToken(redisData.email, jwt);
+
       await RedisConfig.del(`${data.uuid}-signin`);
       // return { jwt, type, access };
       return { jwt, type };
@@ -174,8 +172,6 @@ async function resetPassword(data) {
 
     const otp = await Auth.generateOTP();
     const uuid = await Auth.generateUUID();
-
-    console.log("OPT & uuid--> ", otp, uuid);
 
     try {
       // Email content
@@ -243,42 +239,77 @@ async function resetPassword(data) {
   }
 }
 
-async function resetPasswordVerify(data) {
-  // //data -> uuid, otp, newPassword
+async function resetPasswordVerification(data) {
+  try {
+    const { newPassword, uuid, otp } = data;
 
-  // // i will match these with the redis stored things then take the new password & update the existing password with new one
-  // const { newPassword, uuid, otp } = data;
+    const redisKey = `${uuid}-reset-password`;
+    const redisDataRaw = await RedisConfig.get(redisKey);
 
-  // const redisData = JSON.parse(RedisConfig.get(`${uuid}-reset-password`));
+    if (!redisDataRaw) {
+      throw new AppError("Invalid or expired OTP", StatusCodes.UNAUTHORIZED);
+    }
 
-  // if (uuid === redisData.uuid && otp === redisData.otp) {
-  //   const admin = await adminRepository.getAdminByEmail(redisData.email);
+    const redisData = JSON.parse(redisDataRaw);
 
-  //   await adminRepository.update()
-  // }
+    // Validate UUID and OTP
+    if (redisData.uuid !== uuid || redisData.otp !== JSON.stringify(otp)) {
+      throw new AppError("Invalid inputs", StatusCodes.UNAUTHORIZED);
+    }
+
+    // Find admin
+    const admin = await adminRepository.getAdminByEmail(redisData.email);
+    if (!admin) {
+      throw new AppError("User not found", StatusCodes.NOT_FOUND);
+    }
+
+    // Hash password (IMPORTANT)
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    // Update password
+    await adminRepository.update(admin.id, {
+      password: hashedPassword,
+    });
+
+    // Delete Redis OTP after successful reset
+    await RedisConfig.del(redisKey);
+
+    return {};
+  } catch (error) {
+    if (error.explanation && error.statusCode) {
+      throw new AppError(error.explanation, error.statusCode);
+    } else {
+      throw new AppError(
+        "Something went wrong during the reset password verificaton process",
+        StatusCodes.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
 }
 
 async function changePassword(data) {
   try {
+    const admin = await adminRepository.getAdminByEmail(data.email);
 
-    console.log("data is coming in the service--> ", data)
-    const Admin = await adminRepository.getAdminByEmail(data.email);
-    const isMatch = await bcrypt.compare(data.oldPassword, Admin.password);
+    const isMatch = await bcrypt.compare(data.oldPassword, admin.password);
+
     if (!isMatch) {
       throw new AppError(
-        ["Current password incorrect"],
+        ["Old password you entered is incorrect"],
         StatusCodes.UNAUTHORIZED,
       );
     }
-    const hashPassword = await bcrypt.hash(
+
+    const hashedPassword = await bcrypt.hash(
       data.newPassword,
-      +serverConfig.Bcrypt.SALT_ROUNDS,
+      Number(serverConfig.Bcrypt.SALT_ROUNDS),
     );
 
-    data.newPassword = hashPassword;
-    return await adminRepository.update(Admin.id, {
-      password: data.newPassword,
+    const updtate = await adminRepository.update(admin.id, {
+      password: hashedPassword,
     });
+
+    return {};
   } catch (error) {
     console.log("error in the service: ", error);
     if (
@@ -341,14 +372,13 @@ async function signOut(email) {
 
 async function isAuthenticated(token) {
   try {
-    const response = await Auth.verifyToken(token);
-    const user = await adminRepository.getAdminByEmail(response.email);
-    if (user.token !== token) {
+    const user = await Auth.verifyToken(token);
+    const admin = await adminRepository.getAdminByEmail(user.email);
+    if (admin.token !== token) {
       throw new AppError(["Invalid JWT token"], StatusCodes.FORBIDDEN);
     }
-    return user;
+    return admin;
   } catch (error) {
-    console.log(error);
     if (error instanceof AppError) throw error;
     if (error.name == "JsonWebTokenError") {
       throw new AppError(["Invalid JWT token"], StatusCodes.FORBIDDEN);
@@ -367,9 +397,10 @@ async function isAuthenticated(token) {
   }
 }
 
-async function googleMfaSignIn(params) {
+async function googleMfaSignIn(data) {
   try {
-    const user = await adminRepository.getByEmailForSignIn(params.email);
+    const user = await adminRepository.getByEmailForSignIn(data.email);
+
     if (!user) {
       throw new AppError(
         ["Email is not associated with any account"],
@@ -377,9 +408,9 @@ async function googleMfaSignIn(params) {
       );
     }
 
-    await FirebaseConfig.auth().verifyIdToken(params.token);
-    const jwt = await Auth.createToken(params.email);
-    await adminRepository.updateAdminToken(params.email, jwt);
+    await FirebaseConfig.auth().verifyIdToken(data.token);
+    const jwt = await Auth.createToken(data.email);
+    await adminRepository.updateAdminToken(data.email, jwt);
     return jwt;
   } catch (error) {
     console.log(error);
@@ -423,5 +454,5 @@ module.exports = {
   isAuthenticated,
   googleMfaSignIn,
   changePassword,
-  resetPasswordVerify,
+  resetPasswordVerification,
 };

@@ -62,6 +62,8 @@ async function resetPasswordVerification(req, res) {
     SuccessResponse.data = response;
     return res.json(SuccessResponse)
   } catch (error) {
+    console.log(error);
+    
     ErrorResponse.message = "Something went wrong while otp verification";
     ErrorResponse.error = error;
     return res.status(error.statusCode).json(ErrorResponse);

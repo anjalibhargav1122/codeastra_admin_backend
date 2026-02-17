@@ -253,7 +253,7 @@ async function resetPasswordVerification(data) {
     const redisData = JSON.parse(redisDataRaw);
 
     // Validate UUID and OTP
-    if (redisData.uuid !== uuid || redisData.otp !== JSON.stringify(otp)) {
+    if (redisData.uuid !== uuid || redisData.otp !== otp) {
       throw new AppError("Invalid inputs", StatusCodes.UNAUTHORIZED);
     }
 
@@ -276,6 +276,8 @@ async function resetPasswordVerification(data) {
 
     return {};
   } catch (error) {
+    console.log(error);
+    
     if (error.explanation && error.statusCode) {
       throw new AppError(error.explanation, error.statusCode);
     } else {

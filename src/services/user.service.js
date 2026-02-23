@@ -36,6 +36,40 @@ async function getUsersByFilter(data) {
 
 }
 
+
+async function getUserById(data) {
+
+  try {
+
+    const users = await userRepository.get(data);
+
+    return users;
+
+  }
+
+  catch (error) {
+
+    console.log(error);
+
+    if (error.explanation && error.statusCode) {
+
+      throw new AppError(error.explanation, error.statusCode);
+
+    }
+
+    throw new AppError(
+
+      ["Unable to fetch user"],
+
+      StatusCodes.INTERNAL_SERVER_ERROR
+
+    );
+
+  }
+
+}
+
 module.exports = {
   getUsersByFilter,
+  getUserById
 };

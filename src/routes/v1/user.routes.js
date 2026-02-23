@@ -10,6 +10,12 @@ router.get(
     UserController.getUsersByFilter,
 );
 
+router.get(
+    "/fetch/:userId",
+    UserMiddleware.ValidateGetUserById,
+    UserController.getUserById,
+);
+
 
 
 module.exports = router;

@@ -7,11 +7,11 @@ function ValidateGetUsersByFilter(req, res, next) {
   const { name, email, fromDate, toDate } = req.query;
 
 
-  
+
   const isValidDateFormat = (date) => {
 
     const regex =
-/^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-(\d{4})$/;
+      /^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-(\d{4})$/;
 
     if (!regex.test(date)) return false;
 
@@ -24,28 +24,28 @@ function ValidateGetUsersByFilter(req, res, next) {
   };
 
 
-  
+
   const convertToDate = (date) => {
 
     const [day, month, year] = date.split("-");
 
     const converted = new Date(year, month - 1, day);
 
-    converted.setHours(0,0,0,0);
+    converted.setHours(0, 0, 0, 0);
 
     return converted;
 
   };
 
 
-  
+
   const today = new Date();
 
-  today.setHours(0,0,0,0);
+  today.setHours(0, 0, 0, 0);
 
 
 
-  
+
   if (name && typeof name !== "string") {
 
     ErrorResponse.message = "Validation Error";
@@ -61,11 +61,11 @@ function ValidateGetUsersByFilter(req, res, next) {
 
 
 
-  
+
   if (email) {
 
     const emailRegex =
-/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailRegex.test(email)) {
 
@@ -84,7 +84,7 @@ function ValidateGetUsersByFilter(req, res, next) {
 
 
 
-  
+
   if (fromDate && !toDate) {
 
     ErrorResponse.message = "Validation Error";
@@ -100,7 +100,7 @@ function ValidateGetUsersByFilter(req, res, next) {
 
 
 
-  
+
   if (!fromDate && toDate) {
 
     ErrorResponse.message = "Validation Error";
@@ -154,7 +154,7 @@ function ValidateGetUsersByFilter(req, res, next) {
 
 
 
-    
+
 
     if (start.getTime() > today.getTime()) {
 
@@ -186,7 +186,7 @@ function ValidateGetUsersByFilter(req, res, next) {
 
 
 
-  
+
 
     if (start.getTime() > end.getTime()) {
 
@@ -206,7 +206,31 @@ function ValidateGetUsersByFilter(req, res, next) {
   next();
 
 }
+function ValidateGetUserById(req, res, next) {
+
+  if (!req.params || req.params == null || Object.keys(req.params).length === 0) {
+    ErrorResponse.message = "Something went wrong while proceeding ahead";
+    ErrorResponse.error = new AppError(
+      ["Request params not found in the incoming request"],
+      StatusCodes.BAD_REQUEST
+    );
+    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+  }
+
+  if (!req.params.userId) {
+    ErrorResponse.message = "Something went wrong while proceeding ahead";
+    ErrorResponse.error = new AppError(
+      ["User id not found in the incoming request"],
+      StatusCodes.BAD_REQUEST
+    );
+    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+  }
+
+  next()
+
+}
 
 module.exports = {
   ValidateGetUsersByFilter,
+  ValidateGetUserById
 };

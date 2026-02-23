@@ -2,64 +2,211 @@ const { StatusCodes } = require("http-status-codes");
 const { ErrorResponse } = require("../utils/common");
 const AppError = require("../utils/errors/app-error");
 
+function ValidateGetUsersByFilter(req, res, next) {
+
+  const { name, email, fromDate, toDate } = req.query;
+
+
+  
+  const isValidDateFormat = (date) => {
+
+    const regex =
+/^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-(\d{4})$/;
+
+    if (!regex.test(date)) return false;
+
+    const [day, month, year] = date.split("-");
+
+    const converted = new Date(year, month - 1, day);
+
+    return converted instanceof Date && !isNaN(converted);
+
+  };
+
+
+  
+  const convertToDate = (date) => {
+
+    const [day, month, year] = date.split("-");
+
+    const converted = new Date(year, month - 1, day);
+
+    converted.setHours(0,0,0,0);
+
+    return converted;
+
+  };
+
+
+  
+  const today = new Date();
+
+  today.setHours(0,0,0,0);
 
 
 
-function ValidateGetUserByFilter(req, res, next) {
-  if (!req.body || req.body == null || Object.keys(req.body).length === 0) {
-    ErrorResponse.message = "Something went wrong while proceeding ahead";
+  
+  if (name && typeof name !== "string") {
+
+    ErrorResponse.message = "Validation Error";
+
     ErrorResponse.error = new AppError(
-      ["Request body not found in the incoming request"],
-      StatusCodes.BAD_REQUEST,
+      ["Name must be string"],
+      StatusCodes.BAD_REQUEST
     );
+
     return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+
   }
 
-  if (!req.body.newPassword) {
-    ErrorResponse.message = "Something went wrong while proceeding ahead";
-    ErrorResponse.error = new AppError(
-      ["New Password not found in the incoming request"],
-      StatusCodes.BAD_REQUEST,
-    );
-    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+
+
+  
+  if (email) {
+
+    const emailRegex =
+/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(email)) {
+
+      ErrorResponse.message = "Validation Error";
+
+      ErrorResponse.error = new AppError(
+        ["Invalid email format"],
+        StatusCodes.BAD_REQUEST
+      );
+
+      return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+
+    }
+
   }
 
-  if (!req.body.oldPassword) {
-    ErrorResponse.message = "Something went wrong while proceeding ahead";
+
+
+  
+  if (fromDate && !toDate) {
+
+    ErrorResponse.message = "Validation Error";
+
     ErrorResponse.error = new AppError(
-      ["New Password not found in the incoming request"],
-      StatusCodes.BAD_REQUEST,
+      ["toDate is required when fromDate is provided"],
+      StatusCodes.BAD_REQUEST
     );
+
     return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+
   }
 
-  const passwordRegex =
-    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,50}$/;
 
-  if (!passwordRegex.test(req.body.newPassword)) {
-    ErrorResponse.message = "Something went wrong while proceeding ahead";
+
+  
+  if (!fromDate && toDate) {
+
+    ErrorResponse.message = "Validation Error";
+
     ErrorResponse.error = new AppError(
-      [
-        "Password must be 8-50 characters long, contain at least one uppercase letter, one lowercase letter, one digit, and one special character.",
-      ],
-      StatusCodes.BAD_REQUEST,
+      ["fromDate is required when toDate is provided"],
+      StatusCodes.BAD_REQUEST
     );
+
     return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+
   }
-  if (!passwordRegex.test(req.body.oldPassword)) {
-    ErrorResponse.message = "Something went wrong while proceeding ahead";
-    ErrorResponse.error = new AppError(
-      [
-        "Password must be 8-50 characters long, contain at least one uppercase letter, one lowercase letter, one digit, and one special character.",
-      ],
-      StatusCodes.BAD_REQUEST,
-    );
-    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+
+
+
+  if (fromDate && toDate) {
+
+
+    if (!isValidDateFormat(fromDate)) {
+
+      ErrorResponse.message = "Validation Error";
+
+      ErrorResponse.error = new AppError(
+        ["fromDate format must be DD-MM-YYYY"],
+        StatusCodes.BAD_REQUEST
+      );
+
+      return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+
+    }
+
+
+
+    if (!isValidDateFormat(toDate)) {
+
+      ErrorResponse.message = "Validation Error";
+
+      ErrorResponse.error = new AppError(
+        ["toDate format must be DD-MM-YYYY"],
+        StatusCodes.BAD_REQUEST
+      );
+
+      return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+
+    }
+
+
+
+    const start = convertToDate(fromDate);
+    const end = convertToDate(toDate);
+
+
+
+    
+
+    if (start.getTime() > today.getTime()) {
+
+      ErrorResponse.message = "Validation Error";
+
+      ErrorResponse.error = new AppError(
+        ["fromDate cannot be future date"],
+        StatusCodes.BAD_REQUEST
+      );
+
+      return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+
+    }
+
+
+
+    if (end.getTime() > today.getTime()) {
+
+      ErrorResponse.message = "Validation Error";
+
+      ErrorResponse.error = new AppError(
+        ["toDate cannot be future date"],
+        StatusCodes.BAD_REQUEST
+      );
+
+      return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+
+    }
+
+
+
+  
+
+    if (start.getTime() > end.getTime()) {
+
+      ErrorResponse.message = "Validation Error";
+
+      ErrorResponse.error = new AppError(
+        ["fromDate must be earlier than toDate"],
+        StatusCodes.BAD_REQUEST
+      );
+
+      return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+
+    }
+
   }
+
   next();
+
 }
 
 module.exports = {
- 
-  ValidateGetUserByFilter,
+  ValidateGetUsersByFilter,
 };

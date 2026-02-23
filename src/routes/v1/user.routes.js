@@ -6,7 +6,7 @@ const router = express.Router();
 
 router.get(
     "/fetch",
-    UserMiddleware.ValidateGetUserByFilter,
+    UserMiddleware.ValidateGetUsersByFilter,
     UserController.getUsersByFilter,
 );
 

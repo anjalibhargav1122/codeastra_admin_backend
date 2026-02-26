@@ -5,13 +5,13 @@ const { UserMiddleware } = require("../../middlewares");
 const router = express.Router();
 
 router.get(
-    "/fetch", UserMiddleware.ValidateCountries,
+    "/", UserMiddleware.ValidateCountries,
     UserMiddleware.ValidateGetUsersByFilter,
     UserController.getUsersByFilter,
 );
 
 router.get(
-    "/fetch/:userId",
+    "/:userId",
     UserMiddleware.ValidateGetUserById,
     UserController.getUserById,
 );

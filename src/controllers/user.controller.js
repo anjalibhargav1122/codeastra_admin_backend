@@ -59,9 +59,61 @@ async function getUserById(req, res) {
 
 }
 
+
+
+async function getCurrentMonthUsersCount(req, res) {
+
+  try {
+
+    const count = await UserService.getCurrentMonthUsersCount();
+
+    SuccessResponse.message = "Current month users count fetched successfully";
+    SuccessResponse.data = count;
+    return res.status(StatusCodes.OK).json(SuccessResponse);
+
+  } catch (error) {
+
+    ErrorResponse.message = "Failed to fetch users count";
+    ErrorResponse.error = error;
+    return res.status(error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR).json(ErrorResponse);
+
+  }
+}
+
+async function getUsersYearMonthWiseCount(req, res) {
+
+  try {
+
+    const data =
+      await UserService.getUsersYearMonthWiseCount();
+
+    SuccessResponse.message =
+      "Year month wise users count fetched successfully";
+
+    SuccessResponse.data = data;
+
+    return res.status(StatusCodes.OK).json(SuccessResponse);
+
+  }
+
+  catch (error) {
+
+    ErrorResponse.message =
+      "Failed to fetch";
+
+    ErrorResponse.error = error;
+
+    return res.status(error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR).json(ErrorResponse);
+
+  }
+
+}
+
 module.exports = {
   getUsersByFilter,
-  getUserById
+  getUserById,
+  getCurrentMonthUsersCount,
+  getUsersYearMonthWiseCount
 };
 
 // status, plan

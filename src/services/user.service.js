@@ -69,7 +69,54 @@ async function getUserById(data) {
 
 }
 
+
+async function getCurrentMonthUsersCount() {
+  try {
+
+    const count = await userRepository.countUsersCurrentMonth();
+
+    return count;
+
+  } catch (error) {
+    throw error;
+  }
+}
+
+async function getUsersYearMonthWiseCount() {
+
+  try {
+
+    const data =
+      await userRepository.countUsersYearMonthWise();
+
+    const months = [
+      "Jan","Feb","Mar","Apr","May","Jun",
+      "Jul","Aug","Sep","Oct","Nov","Dec"
+    ];
+
+    const formatted = data.map(item => ({
+
+      month: months[item.month - 1],
+
+      count: item.count
+
+    }));
+
+    return formatted;
+
+  }
+
+  catch (error) {
+
+    throw error;
+
+  }
+
+}
+
 module.exports = {
   getUsersByFilter,
-  getUserById
+  getUserById,
+  getCurrentMonthUsersCount,
+  getUsersYearMonthWiseCount
 };

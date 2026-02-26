@@ -12,21 +12,21 @@ class UserRepository extends CrudRepository {
 
     let filter = {};
 
-    
+
     if (data.name) {
       filter.name = {
         [Op.iLike]: `%${data.name}%`,
       };
     }
 
-    
+
     if (data.email) {
       filter.email = {
         [Op.iLike]: `%${data.email}%`,
       };
     }
 
-    
+
     if (data.fromDate && data.toDate) {
 
       const convertStart = (date) => {
@@ -48,7 +48,7 @@ class UserRepository extends CrudRepository {
     }
 
 
-    
+
     const page = Number(data.page) || 1;
     const limit = Number(data.limit) || 10;
 
@@ -83,6 +83,103 @@ class UserRepository extends CrudRepository {
     };
 
   }
+
+
+  async countUsersCurrentMonth() {
+
+    try {
+
+      const now = new Date();
+
+      const startOfMonth = new Date(Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        1
+      ));
+
+      const startOfNextMonth = new Date(Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth() + 1,
+        1
+      ));
+
+      const count = await User.count({
+
+        where: {
+
+          createdAt: {
+
+            [Op.gte]: startOfMonth,
+            [Op.lt]: startOfNextMonth
+
+          }
+
+        }
+
+      });
+
+      return count;
+
+    } catch (error) {
+
+      throw error;
+
+    }
+
+  }
+
+async countUsersYearMonthWise() {
+
+  try {
+
+    const now = new Date();
+
+    const year = now.getUTCFullYear();
+
+    const result = [];
+
+    for (let month = 0; month < 12; month++) {
+
+      const startDate = new Date(Date.UTC(year, month, 1));
+
+      const endDate = new Date(Date.UTC(year, month + 1, 1));
+
+      const count = await User.count({
+
+        where: {
+
+          createdAt: {
+
+            [Op.gte]: startDate,
+            [Op.lt]: endDate
+
+          }
+
+        }
+
+      });
+
+      result.push({
+
+        month: month + 1,
+
+        count: count
+
+      });
+
+    }
+
+    return result;
+
+  }
+
+  catch (error) {
+
+    throw error;
+
+  }
+
+}
 
 }
 

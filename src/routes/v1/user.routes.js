@@ -16,6 +16,11 @@ router.get(
     UserController.getUserById,
 );
 
+router.get("/current-month-count", UserController.getCurrentMonthUsersCount);
 
+router.get(
+  "/year-month-wise-count",
+  UserController.getUsersYearMonthWiseCount
+);
 
 module.exports = router;

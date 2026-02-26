@@ -65,17 +65,22 @@ async function getCurrentMonthUsersCount(req, res) {
 
   try {
 
-    const count = await UserService.getCurrentMonthUsersCount();
+    const { country } = req.query; 
+
+    const count = await UserService.getCurrentMonthUsersCount(country);
 
     SuccessResponse.message = "Current month users count fetched successfully";
     SuccessResponse.data = count;
+
     return res.status(StatusCodes.OK).json(SuccessResponse);
 
   } catch (error) {
 
     ErrorResponse.message = "Failed to fetch users count";
     ErrorResponse.error = error;
-    return res.status(error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR).json(ErrorResponse);
+
+    return res.status(error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR)
+      .json(ErrorResponse);
 
   }
 }
@@ -84,11 +89,12 @@ async function getUsersYearMonthWiseCount(req, res) {
 
   try {
 
+    const { country } = req.query; 
     const data =
-      await UserService.getUsersYearMonthWiseCount();
+      await UserService.getUsersYearMonthWiseCount(country);
 
     SuccessResponse.message =
-      "Year month wise users count fetched successfully";
+      "Current Year-month wise users count fetched successfully";
 
     SuccessResponse.data = data;
 

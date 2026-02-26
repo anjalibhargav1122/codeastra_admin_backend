@@ -5,7 +5,7 @@ const { UserMiddleware } = require("../../middlewares");
 const router = express.Router();
 
 router.get(
-    "/fetch",
+    "/fetch", UserMiddleware.ValidateCountries,
     UserMiddleware.ValidateGetUsersByFilter,
     UserController.getUsersByFilter,
 );
@@ -16,11 +16,11 @@ router.get(
     UserController.getUserById,
 );
 
-router.get("/current-month-count", UserController.getCurrentMonthUsersCount);
+router.get("/current-month-count", UserMiddleware.ValidateCountries, UserController.getCurrentMonthUsersCount);
 
 router.get(
-  "/year-month-wise-count",
-  UserController.getUsersYearMonthWiseCount
+    "/year-month-wise-count", UserMiddleware.ValidateCountries,
+    UserController.getUsersYearMonthWiseCount
 );
 
 module.exports = router;

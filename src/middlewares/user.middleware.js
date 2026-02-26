@@ -1,12 +1,11 @@
 const { StatusCodes } = require("http-status-codes");
 const { ErrorResponse } = require("../utils/common");
 const AppError = require("../utils/errors/app-error");
+const { enums } = require("../utils/enums");
 
 function ValidateGetUsersByFilter(req, res, next) {
 
   const { name, email, fromDate, toDate } = req.query;
-
-
 
   const isValidDateFormat = (date) => {
 
@@ -23,8 +22,6 @@ function ValidateGetUsersByFilter(req, res, next) {
 
   };
 
-
-
   const convertToDate = (date) => {
 
     const [day, month, year] = date.split("-");
@@ -36,7 +33,6 @@ function ValidateGetUsersByFilter(req, res, next) {
     return converted;
 
   };
-
 
 
   const today = new Date();
@@ -230,7 +226,33 @@ function ValidateGetUserById(req, res, next) {
 
 }
 
+
+
+function ValidateCountries(req, res, next) {
+
+  const { country } = req.query;
+
+
+  if (country && !enums.countries.includes(country)) {
+
+    ErrorResponse.message = "Something went wrong while proceeding ahead";
+
+    ErrorResponse.error = new AppError(
+      ["The country you have provided is not supported"],
+      StatusCodes.BAD_REQUEST
+    );
+
+    return res
+      .status(StatusCodes.BAD_REQUEST)
+      .json(ErrorResponse);
+  }
+
+  next();
+
+}
+
 module.exports = {
   ValidateGetUsersByFilter,
-  ValidateGetUserById
+  ValidateGetUserById,
+  ValidateCountries
 };

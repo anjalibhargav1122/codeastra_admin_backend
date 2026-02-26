@@ -70,24 +70,28 @@ async function getUserById(data) {
 }
 
 
-async function getCurrentMonthUsersCount() {
+async function getCurrentMonthUsersCount(country) {
+
   try {
 
-    const count = await userRepository.countUsersCurrentMonth();
+    const count = await userRepository.countUsersCurrentMonth(country);
 
     return count;
 
   } catch (error) {
+
     throw error;
+
   }
+
 }
 
-async function getUsersYearMonthWiseCount() {
+async function getUsersYearMonthWiseCount(country) {
 
   try {
 
     const data =
-      await userRepository.countUsersYearMonthWise();
+      await userRepository.countUsersYearMonthWise(country);
 
     const months = [
       "Jan","Feb","Mar","Apr","May","Jun",

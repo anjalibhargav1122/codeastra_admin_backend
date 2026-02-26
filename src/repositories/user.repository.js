@@ -18,7 +18,11 @@ class UserRepository extends CrudRepository {
         [Op.iLike]: `%${data.name}%`,
       };
     }
+    if (data.country) {
 
+      filter.country = data.country;
+
+    }
 
     if (data.email) {
       filter.email = {
@@ -85,7 +89,7 @@ class UserRepository extends CrudRepository {
   }
 
 
-  async countUsersCurrentMonth() {
+  async countUsersCurrentMonth(country) {
 
     try {
 
@@ -103,18 +107,27 @@ class UserRepository extends CrudRepository {
         1
       ));
 
-      const count = await User.count({
+      let whereCondition = {
 
-        where: {
+        createdAt: {
 
-          createdAt: {
-
-            [Op.gte]: startOfMonth,
-            [Op.lt]: startOfNextMonth
-
-          }
+          [Op.gte]: startOfMonth,
+          [Op.lt]: startOfNextMonth
 
         }
+
+      };
+
+
+      if (country) {
+
+        whereCondition.country = country;
+
+      }
+
+      const count = await User.count({
+
+        where: whereCondition
 
       });
 
@@ -128,25 +141,26 @@ class UserRepository extends CrudRepository {
 
   }
 
-async countUsersYearMonthWise() {
 
-  try {
+  async countUsersYearMonthWise(country) {
 
-    const now = new Date();
+    try {
 
-    const year = now.getUTCFullYear();
+      const now = new Date();
 
-    const result = [];
+      const year = now.getUTCFullYear();
 
-    for (let month = 0; month < 12; month++) {
+      const currentMonth = now.getUTCMonth();
 
-      const startDate = new Date(Date.UTC(year, month, 1));
+      const result = [];
 
-      const endDate = new Date(Date.UTC(year, month + 1, 1));
+      for (let month = 0; month <= currentMonth; month++) {
 
-      const count = await User.count({
+        const startDate = new Date(Date.UTC(year, month, 1));
 
-        where: {
+        const endDate = new Date(Date.UTC(year, month + 1, 1));
+
+        let whereCondition = {
 
           createdAt: {
 
@@ -155,31 +169,41 @@ async countUsersYearMonthWise() {
 
           }
 
+        };
+
+        if (country) {
+
+          whereCondition.country = country;
+
         }
 
-      });
+        const count = await User.count({
 
-      result.push({
+          where: whereCondition
 
-        month: month + 1,
+        });
 
-        count: count
+        result.push({
 
-      });
+          month: month + 1,
+
+          count: count
+
+        });
+
+      }
+
+      return result;
 
     }
 
-    return result;
+    catch (error) {
+
+      throw error;
+
+    }
 
   }
-
-  catch (error) {
-
-    throw error;
-
-  }
-
-}
 
 }
 

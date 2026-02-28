@@ -10,17 +10,18 @@ router.get(
     UserController.getUsersByFilter,
 );
 
-router.get(
-    "/:userId",
-    UserMiddleware.ValidateGetUserById,
-    UserController.getUserById,
-);
+
 
 router.get("/current-month-count", UserMiddleware.ValidateCountries, UserController.getCurrentMonthUsersCount);
 
 router.get(
     "/year-month-wise-count", UserMiddleware.ValidateCountries,
     UserController.getUsersYearMonthWiseCount
+);
+router.get(
+    "/:userId",
+    UserMiddleware.ValidateGetUserById,
+    UserController.getUserById,
 );
 
 module.exports = router;

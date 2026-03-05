@@ -24,6 +24,11 @@ class UserRepository extends CrudRepository {
 
     }
 
+    if (data.status) {
+      filter.status = data.status;
+    }
+
+
     if (data.email) {
       filter.email = {
         [Op.iLike]: `%${data.email}%`,

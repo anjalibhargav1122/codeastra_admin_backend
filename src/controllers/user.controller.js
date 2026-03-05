@@ -115,11 +115,45 @@ async function getUsersYearMonthWiseCount(req, res) {
 
 }
 
+async function exportUsersExcel(req, res) {
+
+  try {
+
+    const excelBuffer = await UserService.exportUsersExcel(req.body);
+
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+
+    res.setHeader(
+      "Content-Disposition",
+      "attachment; filename=users.xlsx"
+    );
+
+    return res.send(excelBuffer);
+
+  }
+
+  catch (error) {
+
+    ErrorResponse.message = "Failed to export users";
+    ErrorResponse.error = error;
+
+    return res
+      .status(error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR)
+      .json(ErrorResponse);
+
+  }
+
+}
+
 module.exports = {
   getUsersByFilter,
   getUserById,
   getCurrentMonthUsersCount,
-  getUsersYearMonthWiseCount
+  getUsersYearMonthWiseCount,
+  exportUsersExcel
 };
 
-// status, plan
+//  plan

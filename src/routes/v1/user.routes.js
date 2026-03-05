@@ -18,6 +18,9 @@ router.get(
     "/year-month-wise-count", UserMiddleware.ValidateCountries,
     UserController.getUsersYearMonthWiseCount
 );
+
+router.post("/export", UserMiddleware.ValidateExportUsersExcel, UserController.exportUsersExcel);
+
 router.get(
     "/:userId",
     UserMiddleware.ValidateGetUserById,

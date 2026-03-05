@@ -1,6 +1,7 @@
 const { Op } = require("sequelize");
 const CrudRepository = require("./crud.repository");
 const { User } = require("../models");
+const ExcelJS = require("exceljs")
 
 class UserRepository extends CrudRepository {
 
@@ -209,6 +210,60 @@ class UserRepository extends CrudRepository {
     }
 
   }
+
+
+
+async exportUsersExcel(userIds) {
+
+
+  const users = await User.findAll({
+
+    where: {
+      id: userIds
+    },
+
+    order: [["createdAt", "DESC"]],
+
+  });
+
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet("Users");
+
+  worksheet.columns = [
+    { header: "S.No", key: "s_no", width: 10 },
+    { header: "Profile", key: "profile", width: 25 },
+    { header: "Name", key: "name", width: 25 },
+    { header: "Email", key: "email", width: 30 },
+    { header: "Contact No", key: "contactNo", width: 20 },
+    { header: "Country Code", key: "countryCode", width: 15 },
+    { header: "Country", key: "country", width: 20 },
+    { header: "Registered By", key: "registeredBy", width: 20 },
+    { header: "Is Verified", key: "isVerified", width: 15 },
+    { header: "Date Joined", key: "createdAt", width: 20 },
+    { header: "Status", key: "status", width: 15 },
+  ];
+
+  users.forEach((user, index) => {
+
+    worksheet.addRow({
+      s_no: index + 1,
+      profile: user.profile,
+      name: user.name,
+      email: user.email,
+      contactNo: user.contactNo,
+      countryCode: user.countryCode,
+      country: user.country,
+      registeredBy: user.registeredBy,
+      isVerified: user.isVerified ? "Yes" : "No",
+      createdAt: user.createdAt.toISOString().split("T")[0],
+      status: user.status ? "Active" : "Inactive",
+    });
+
+  });
+
+  return await workbook.xlsx.writeBuffer();
+
+}
 
 }
 

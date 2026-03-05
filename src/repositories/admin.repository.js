@@ -52,6 +52,26 @@ class AdminRepository extends CrudRepository {
 
     return response;
   }
+
+
+   async getAdminProfileByEmail(email) {
+    const response = await Admin.findOne({
+      where: {
+        email,
+      },
+      attributes: {
+        exclude: ["password", "token"]
+      }
+    });
+    if (!response) {
+      throw new AppError(
+        ["No Response found related to the corresponding details"],
+        StatusCodes.BAD_REQUEST
+      );
+    }
+ 
+    return response;
+  }
 }
 
 module.exports = AdminRepository;

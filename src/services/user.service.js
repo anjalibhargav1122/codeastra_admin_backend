@@ -118,9 +118,38 @@ async function getUsersYearMonthWiseCount(country) {
 
 }
 
+
+async function exportUsersExcel(data) {
+
+  try {
+
+    const users = await userRepository.exportUsersExcel(data.userIds);
+
+    return users;
+
+  }
+
+  catch (error) {
+
+    console.log(error);
+
+    if (error.explanation && error.statusCode) {
+      throw new AppError(error.explanation, error.statusCode);
+    }
+
+    throw new AppError(
+      ["Unable to export users"],
+      StatusCodes.INTERNAL_SERVER_ERROR
+    );
+
+  }
+
+}
+
 module.exports = {
   getUsersByFilter,
   getUserById,
   getCurrentMonthUsersCount,
-  getUsersYearMonthWiseCount
+  getUsersYearMonthWiseCount,
+  exportUsersExcel
 };

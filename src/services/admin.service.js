@@ -448,6 +448,35 @@ async function googleMfaSignIn(data) {
   }
 }
 
+async function ProfileView(data) {
+  try {
+
+    const admin = await adminRepository.getAdminProfileByEmail(data.email);
+
+    return admin;
+  } catch (error) {
+    console.log(error);
+    if (
+      error.name == "SequelizeValidationError" ||
+      error.name == "SequelizeUniqueConstraintError"
+    ) {
+      let explanation = [];
+      error.errors.forEach((err) => {
+        explanation.push(err.message);
+      });
+      throw new AppError(explanation, StatusCodes.BAD_REQUEST);
+    }
+    if (error.explanation && error.statusCode) {
+      throw new AppError(error.explanation, error.statusCode);
+    } else {
+      throw new AppError(
+        ["Something went wrong while fetching profile request"],
+        StatusCodes.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+}
+
 module.exports = {
   signInRequest,
   signInVerify,
@@ -457,4 +486,5 @@ module.exports = {
   googleMfaSignIn,
   changePassword,
   resetPasswordVerification,
+  ProfileView
 };

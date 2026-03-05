@@ -118,6 +118,24 @@ async function googleMfaSignIn(req, res) {
   }
 }
 
+
+
+async function ProfileView(req, res) {
+  try {
+    const response = await AdminService.ProfileView({
+      email: req.user.email,
+    });
+    SuccessResponse.message = "Successfully fetch profile";
+    SuccessResponse.data = response;
+    return res.status(StatusCodes.OK).json(SuccessResponse);
+  } catch (error) {
+    ErrorResponse.message = "Something went wrong while fetching profile";
+    ErrorResponse.error = error;
+    return res.status(error.statusCode).json(ErrorResponse);
+  }
+}
+
+
 module.exports = {
   signInRequest,
   signInVerify,
@@ -125,5 +143,6 @@ module.exports = {
   signOut,
   googleMfaSignIn,
   changePassword,
-  resetPasswordVerification
+  resetPasswordVerification,
+  ProfileView
 };

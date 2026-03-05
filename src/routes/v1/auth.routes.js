@@ -1,7 +1,6 @@
 const express = require("express");
 const { AdminController } = require("../../controllers");
 const { AdminMiddleware } = require("../../middlewares");
-const { validateChangePassword } = require("../../middlewares/admin.middleware");
 
 const router = express.Router();
 
@@ -43,5 +42,8 @@ router.post(
   AdminMiddleware.googleMfaSignIn,
   AdminController.googleMfaSignIn,
 );
+
+
+router.get("/profile", AdminMiddleware.checkAuth, AdminMiddleware.validateProfileView, AdminController.ProfileView)
 
 module.exports = router;

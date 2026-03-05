@@ -251,8 +251,43 @@ function ValidateCountries(req, res, next) {
 
 }
 
+function ValidateExportUsersExcel(req, res, next) {
+
+  if (!req.body || req.body === null || Object.keys(req.body).length === 0) {
+
+    ErrorResponse.message = "Something went wrong while proceeding ahead";
+
+    ErrorResponse.error = new AppError(
+      ["Request body not found in the incoming request"],
+      StatusCodes.BAD_REQUEST
+    );
+
+    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+
+  }
+
+  const { userIds } = req.body;
+
+  if (!userIds || !Array.isArray(userIds) || userIds.length === 0) {
+
+    ErrorResponse.message = "Something went wrong while proceeding ahead";
+
+    ErrorResponse.error = new AppError(
+      ["User ids not found in the incoming request"],
+      StatusCodes.BAD_REQUEST
+    );
+
+    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+
+  }
+
+  next();
+
+}
+
 module.exports = {
   ValidateGetUsersByFilter,
   ValidateGetUserById,
-  ValidateCountries
+  ValidateCountries,
+  ValidateExportUsersExcel
 };

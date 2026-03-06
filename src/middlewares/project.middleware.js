@@ -31,8 +31,7 @@ function ValidateGetProjectsByUser(req, res, next) {
 
   const {
     userId,
-    projectName,
-    userName,
+    name,
     status,
     fromDate,
     toDate,
@@ -93,7 +92,7 @@ function ValidateGetProjectsByUser(req, res, next) {
 
 
 
-  if (projectName && typeof projectName !== "string") {
+  if (name && typeof name !== "string") {
 
     ErrorResponse.message = "Validation Error";
 
@@ -108,18 +107,7 @@ function ValidateGetProjectsByUser(req, res, next) {
 
 
 
-  if (userName && typeof userName !== "string") {
 
-    ErrorResponse.message = "Validation Error";
-
-    ErrorResponse.error = new AppError(
-      ["User name must be string"],
-      StatusCodes.BAD_REQUEST
-    );
-
-    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
-
-  }
 
 
   if (status && status !== "true" && status !== "false") {

@@ -39,15 +39,15 @@ class ProjectRepository extends CrudRepository {
   async getProjectsByUser(data) {
 
     let projectFilter = {};
-    let userFilter = {};
+   
 
     if (data.userId) {
       projectFilter.userId = data.userId;
     }
 
-    if (data.projectName) {
+    if (data.name) {
       projectFilter.name = {
-        [Op.iLike]: `%${data.projectName}%`,
+        [Op.iLike]: `%${data.name}%`,
       };
     }
 
@@ -55,11 +55,7 @@ class ProjectRepository extends CrudRepository {
       projectFilter.status = data.status;
     }
 
-    if (data.userName) {
-      userFilter.name = {
-        [Op.iLike]: `%${data.userName}%`,
-      };
-    }
+ 
 
     if (data.fromDate && data.toDate) {
 
@@ -93,7 +89,7 @@ class ProjectRepository extends CrudRepository {
       include: [
         {
           model: User,
-          where: userFilter,
+         
           attributes: ["name"],
         }
       ],

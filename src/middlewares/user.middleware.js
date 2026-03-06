@@ -5,7 +5,7 @@ const { enums } = require("../utils/enums");
 
 function ValidateGetUsersByFilter(req, res, next) {
 
-  const { name, email, fromDate, toDate } = req.query;
+  const { name, email, fromDate, toDate, status } = req.query;
 
   const isValidDateFormat = (date) => {
 
@@ -55,6 +55,18 @@ function ValidateGetUsersByFilter(req, res, next) {
 
   }
 
+  if (status && status !== "true" && status !== "false") {
+
+    ErrorResponse.message = "Validation Error";
+
+    ErrorResponse.error = new AppError(
+      ["Status must be true or false"],
+      StatusCodes.BAD_REQUEST
+    );
+
+    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+
+  }
 
 
 

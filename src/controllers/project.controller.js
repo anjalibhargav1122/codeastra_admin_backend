@@ -62,10 +62,40 @@ async function getProjectsByUser(req, res) {
 }
 
 
+async function getProjectById(req, res) {
+
+  try {
+
+    const response = await ProjectService.getProjectById(req.params.projectId);
+
+    SuccessResponse.message = "Successfully fetched project";
+    SuccessResponse.data = response;
+
+    return res
+      .status(StatusCodes.OK)
+      .json(SuccessResponse);
+
+  }
+
+  catch (error) {
+
+    ErrorResponse.message = "Failed to fetch project";
+    ErrorResponse.error = error;
+
+    return res
+      .status(error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR)
+      .json(ErrorResponse);
+
+  }
+
+}
+
+
 module.exports = {
-  
+
   getProjectCountByUserId,
-getProjectsByUser
+  getProjectsByUser,
+  getProjectById
 };
 
 

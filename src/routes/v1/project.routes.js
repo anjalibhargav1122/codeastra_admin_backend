@@ -8,6 +8,10 @@ router.get("/count/:userId", ProjectMiddleware.ValidateGetProjectCountByUserId, 
 
 
 router.get("/", ProjectMiddleware.ValidateGetProjectsByUser, ProjectController.getProjectsByUser);
-
+router.get(
+    "/:projectId",
+    ProjectMiddleware.ValidateGetProjectById,
+    ProjectController.getProjectById,
+);
 
 module.exports = router;

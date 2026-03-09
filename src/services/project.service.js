@@ -67,7 +67,41 @@ async function getProjectsByUser(data) {
 }
 
 
+async function getProjectById(data) {
+
+  try {
+
+    const users = await projectRepository.get(data);
+
+    return users;
+
+  }
+
+  catch (error) {
+
+    console.log(error);
+
+    if (error.explanation && error.statusCode) {
+
+      throw new AppError(error.explanation, error.statusCode);
+
+    }
+
+    throw new AppError(
+
+      ["Unable to fetch project"],
+
+      StatusCodes.INTERNAL_SERVER_ERROR
+
+    );
+
+  }
+
+}
+
+
 module.exports = {
     getProjectCountByUserId,
-    getProjectsByUser
+    getProjectsByUser,
+    getProjectById
 };

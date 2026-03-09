@@ -262,8 +262,36 @@ function ValidateGetProjectsByUser(req, res, next) {
 
 }
 
+
+function ValidateGetProjectById(req, res, next) {
+
+  if (!req.params || req.params == null || Object.keys(req.params).length === 0) {
+    ErrorResponse.message = "Something went wrong while proceeding ahead";
+    ErrorResponse.error = new AppError(
+      ["Request params not found in the incoming request"],
+      StatusCodes.BAD_REQUEST
+    );
+    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+  }
+
+  if (!req.params.projectId) {
+    ErrorResponse.message = "Something went wrong while proceeding ahead";
+    ErrorResponse.error = new AppError(
+      ["Project id not found in the incoming request"],
+      StatusCodes.BAD_REQUEST
+    );
+    return res.status(StatusCodes.BAD_REQUEST).json(ErrorResponse);
+  }
+
+  next()
+
+}
+
+
+
 module.exports = {
 
   ValidateGetProjectCountByUserId,
-  ValidateGetProjectsByUser
+  ValidateGetProjectsByUser,
+  ValidateGetProjectById
 };

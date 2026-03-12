@@ -71,7 +71,7 @@ async function getProjectById(data) {
 
   try {
 
-    const users = await projectRepository.get(data);
+    const users = await projectRepository.getProjectById(data);
 
     return users;
 

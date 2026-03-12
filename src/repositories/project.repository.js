@@ -1,6 +1,7 @@
 const CrudRepository = require("./crud.repository");
 const { Project, User } = require("../models");
 const { Op } = require("sequelize");
+const AppError = require("../utils/errors/app-error");
 
 class ProjectRepository extends CrudRepository {
 
@@ -39,7 +40,7 @@ class ProjectRepository extends CrudRepository {
   async getProjectsByUser(data) {
 
     let projectFilter = {};
-   
+
 
     if (data.userId) {
       projectFilter.userId = data.userId;
@@ -55,7 +56,7 @@ class ProjectRepository extends CrudRepository {
       projectFilter.status = data.status;
     }
 
- 
+
 
     if (data.fromDate && data.toDate) {
 
@@ -89,7 +90,7 @@ class ProjectRepository extends CrudRepository {
       include: [
         {
           model: User,
-         
+
           attributes: ["name"],
         }
       ],
@@ -115,6 +116,28 @@ class ProjectRepository extends CrudRepository {
 
     };
 
+  }
+
+
+  async getProjectById(data, message) {
+
+    const response = await Project.findByPk(data, {
+      include: [
+        {
+          model: User,
+          attributes: ["name"]
+        }
+      ]
+    });
+
+    if (!response) {
+      throw new AppError(
+        `No ${message ? message : "resource"} found related to the corresponding details`,
+        StatusCodes.NOT_FOUND
+      );
+    }
+
+    return response;
   }
 
 }
